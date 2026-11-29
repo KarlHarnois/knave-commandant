@@ -35,6 +35,8 @@
   (->command-spec
     :name (str "serve")
     :about (str "Serves a folder over HTTP.")
+    :details none
+    :examples (vec)
     :version (some (str "1.0.0"))
     :arguments (vec (->argument-spec :repeats repetition/once
                                      :name (str "root")
@@ -85,6 +87,8 @@
 (defn spec-requiring (name)
   (->command-spec :name (str "copy")
                   :about (str "Copies a file.")
+                  :details none
+                  :examples (vec)
                   :version none
                   :arguments (vec (->argument-spec :repeats repetition/once
                                                    :name (str name)
@@ -113,6 +117,8 @@
   (->command-spec
     :name (str "log")
     :about (str "Prints the log.")
+    :details none
+    :examples (vec)
     :version none
     :arguments (vec)
     :options (vec (->option-spec
@@ -140,6 +146,8 @@
 (defn site-spec ()
   (->command-spec :name (str "site")
                   :about (str "Builds and serves a site.")
+                  :details none
+                  :examples (vec)
                   :version (some (str "1.4.0"))
                   :arguments (vec)
                   :options (vec (->option-spec :conflicts-with (vec)
@@ -152,6 +160,8 @@
 (defn command-spec-named (name about)
   (->command-spec :name (str name)
                   :about (str about)
+                  :details none
+                  :examples (vec)
                   :version none
                   :arguments (vec)
                   :options (vec)
@@ -161,6 +171,8 @@
   (->command-spec
     :name (str "build")
     :about (str "Builds the site.")
+    :details none
+    :examples (vec)
     :version none
     :arguments (vec (->argument-spec :repeats repetition/once
                                      :name (str "root")
@@ -183,6 +195,8 @@
 (defn page-spec ()
   (->command-spec :name (str "page")
                   :about (str "Manages the pages.")
+                  :details none
+                  :examples (vec)
                   :version none
                   :arguments (vec)
                   :options (vec)
@@ -198,6 +212,8 @@
 (defn spec-with-token ()
   (->command-spec :name (str "deploy")
                   :about (str "Deploys the site.")
+                  :details none
+                  :examples (vec)
                   :version none
                   :arguments (vec)
                   :options (vec (->option-spec
@@ -232,6 +248,8 @@
 (defn spec-with-arguments (arguments)
   (->command-spec :name (str "copy")
                   :about (str "Copies files.")
+                  :details none
+                  :examples (vec)
                   :version none
                   :arguments arguments
                   :options (vec)
@@ -241,6 +259,8 @@
   (->command-spec
     :name (str "add")
     :about (str "Adds an item.")
+    :details none
+    :examples (vec)
     :version none
     :arguments (vec)
     :options (vec (->option-spec :conflicts-with (vec)

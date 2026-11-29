@@ -7,7 +7,17 @@
 
 (defcommand bare)
 
-(export matches->bare matches->described)
+(defcommand explained "Does one thing."
+  :details "It does the thing in two steps."
+  (examples "explained in.txt" "explained --flag in.txt")
+  (input string :about "The input")
+  (:flag switch :about "A flag"))
+
+(defcommand listing "Lists the examples."
+  (examples string :about "The folder of examples"))
+
+(export matches->bare matches->described matches->explained
+        matches->listing)
 
 (deftest the-about-text-comes-from-the-docstring
   (assert (= (:about (described-spec)) "Does one thing.")))
@@ -24,3 +34,25 @@
 (deftest a-bare-command-has-no-about-and-no-version
   (assert (= (:about (bare-spec)) ""))
   (assert (= (:version (bare-spec)) none)))
+
+(deftest the-details-come-from-the-settings
+  (assert (= (:details (explained-spec))
+             (some (str "It does the thing in two steps.")))))
+
+(deftest the-examples-come-from-the-examples-list
+  (assert (= (:examples (explained-spec))
+             (vec (str "explained in.txt")
+                  (str "explained --flag in.txt")))))
+
+(deftest an-examples-list-is-not-a-parameter
+  (assert (= (len (:arguments (explained-spec)))
+             1))
+  (assert (= (len (:options (explained-spec))) 1)))
+
+(deftest an-argument-named-examples-stays-a-parameter
+  (assert (= (len (:arguments (listing-spec))) 1))
+  (assert (empty? (:examples (listing-spec)))))
+
+(deftest a-command-without-details-or-examples-has-none
+  (assert (= (:details (described-spec)) none))
+  (assert (empty? (:examples (described-spec)))))

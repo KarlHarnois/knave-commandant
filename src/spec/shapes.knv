@@ -13,6 +13,8 @@
 (defstruct command-spec
   :name string
   :about string
+  :details (option string)
+  :examples (vec string)
   :version (option string)
   :arguments (vec argument-spec)
   :options (vec option-spec)

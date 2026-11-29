@@ -66,6 +66,31 @@ A command takes arguments and options:
      (println "Serving on port " (:port options)))))
 ```
 
+A command's description is one line. It is printed on the command's own help page and in the command list of the program that groups it. `:details` adds a longer description, and `examples` adds command lines. Both are printed only on the command's own help page:
+
+```clj
+(defcommand serve "Serves the site."
+  :details "Serves every file under the folder and logs each request."
+  (examples "site serve" "site serve --port 9000")
+  (:port u16 :default 8000 :about "The port to listen on"))
+```
+
+```text
+Serves the site.
+
+Serves every file under the folder and logs each request.
+
+Usage: serve [OPTIONS]
+
+Examples:
+  site serve
+  site serve --port 9000
+
+Options:
+  -p, --port <PORT>  The port to listen on [default: 8000]
+  -h, --help         Print help
+```
+
 Each program completes its own command line in bash:
 
 ```sh
