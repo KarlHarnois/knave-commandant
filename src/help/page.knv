@@ -2,6 +2,7 @@
   "Writes a command's usage line and its help page, laid out in columns that fit a width.")
 
 (use help/rows arg-rows command-rows help-row option-rows)
+(use help/prose details-section examples-section)
 (use help/terms arg-term required-option-term)
 (use spec/shapes command-spec option-required?)
 (use help/wrap wrap)
@@ -34,8 +35,10 @@
                                  (widest-term (ref args))
                                  (widest-term (ref options)))
                             width)
-        sections (vec (clone (:about spec))
-                      (str "Usage: " (spec->usage spec))))
+        sections (vec (clone (:about spec))))
+    (push-some! (mut sections) (details-section spec width))
+    (push! sections (str "Usage: " (spec->usage spec)))
+    (push-some! (mut sections) (examples-section spec))
     (push-section! (mut sections)
                    "Commands:"
                    (ref commands)
@@ -79,6 +82,11 @@
     :description-width (max
                          minimum-description-width
                          (- width (len indent) term-width (len column-gap)))))
+
+(defn push-some! (sections section)
+  (match section
+    ((some text) (push! sections text))
+    (none (do))))
 
 (defn push-section! (sections title rows layout)
   (when (not (empty? rows))

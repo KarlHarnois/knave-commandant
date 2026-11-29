@@ -18,6 +18,19 @@
        "  -h, --help          Print help\n"
        "  -V, --version       Print version"))
 
+(def explained-help
+  (str "Serves a folder over HTTP.\n" "\n"
+       "Serves every file under the folder and\n"
+       "logs each request.\n" "\n"
+       "Usage: serve [OPTIONS] [ROOT]\n" "\n" "Examples:\n"
+       "  serve .\n" "  serve --port 9000 site\n" "\n"
+       "Arguments:\n"))
+
+(defn explained-spec ()
+  (assoc (serve-spec)
+         :details (some (str "Serves every file under the folder and logs each request."))
+         :examples (vec (str "serve .") (str "serve --port 9000 site"))))
+
 (defn spec-with-undescribed-option ()
   (let (spec (serve-spec))
     (push! (:options spec)
@@ -61,3 +74,11 @@
 (deftest the-usage-lists-each-required-option
   (assert (= (spec->usage (ref (spec-with-token)))
              "deploy [OPTIONS] --token <TOKEN>")))
+
+(deftest the-details-follow-the-about-text-and-wrap-to-the-width
+  (assert (starts-with? (as-str (spec->help (ref (explained-spec)) 40))
+                        (as-str explained-help))))
+
+(deftest a-page-without-details-or-examples-has-neither-section
+  (assert (not (contains? (spec->help (ref (serve-spec)) 60)
+                          "Examples:"))))

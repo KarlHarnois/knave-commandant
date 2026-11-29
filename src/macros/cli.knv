@@ -9,7 +9,8 @@
 (use errors/cli-error cli-error)
 
 (use macros/declaration about-of bindings constructor-fields
-                        fields named settings-of specs
+                        details-form examples-form fields
+                        named settings-of specs
                         version-form)
 
 (use macros/parameters/fields matches-name)
@@ -25,16 +26,14 @@
   "Defines a program whose first word picks one of its commands, each a
   `defcommand` or another `defcli`. Its options are global: every command
   takes them, before or after the command's name."
-  (cli-forms name
-             (about-of parts)
-             (settings-of parts)
+  (cli-forms name parts
              (options-of parts)
              (commands-of name parts)))
 
 (header-shape (defcli name docstring))
 
 (def cli-forms
-  (fn (name about settings options commands)
+  (fn (name parts options commands)
     (template (do
                 (defenum (unquote (named name "" "-command"))
                   (splice (case-forms commands)))
@@ -43,13 +42,15 @@
                   (unquote (symbol name ":command"))
                   (unquote (named name "" "-command")))
                 (defn (unquote (named name "" "-spec")) ()
-                  (->command-spec :name (str (unquote (symbol-name name)))
-                                  :about (str (unquote about))
-                                  :version (unquote (version-form settings))
-                                  :args (vec)
-                                  :options (vec (splice (specs options)))
-                                  :subcommands (vec (splice (subcommand-specs
-                                                              commands)))))
+                  (->command-spec
+                    :name (str (unquote (symbol-name name)))
+                    :about (str (unquote (about-of parts)))
+                    :details (unquote (details-form (settings-of parts)))
+                    :examples (unquote (examples-form parts))
+                    :version (unquote (version-form (settings-of parts)))
+                    :args (vec)
+                    :options (vec (splice (specs options)))
+                    :subcommands (vec (splice (subcommand-specs commands)))))
                 (type (unquote (named name "matches->" ""))
                   (fn ((ref matches))
                     (result (unquote name) cli-error)))
