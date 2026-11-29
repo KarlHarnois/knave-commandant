@@ -1,9 +1,9 @@
 (module
-  "Reads the parts that `defcommand` and `defcli` share: the about text, the settings and the parameters, and writes their fields, specs and bindings.")
+  "Reads the parts that `defcommand` and `defcli` share: the about text, the settings, the examples and the parameters, and writes their fields, specs and bindings.")
 
-(use code concat empty? first keyword-name keyword? list
-          list? prepend rest string string? symbol
-          symbol-name value-eq)
+(use code bool-not concat empty? first keyword-name keyword?
+          list list? prepend rest string string? symbol
+          symbol-name symbol? value-eq)
 
 (use macros/parameters/parts argument?)
 (use macros/parameters/specs parameter-spec)
@@ -12,8 +12,9 @@
                               parameter-field
                               parameter-reader)
 
-(export about-of bindings constructor-fields fields named
-        only parameters-of settings-of specs version-form)
+(export about-of bindings constructor-fields details-form
+        examples-form fields named only parameters-of
+        settings-of specs version-form)
 
 (def about-of
   (fn (parts)
@@ -34,20 +35,22 @@
 
 (def parameters-of
   (fn (parts)
-    (if (empty? parts)
-      (list)
-      (if (list? (first parts))
-        (prepend (first parts)
-                 (parameters-of (rest parts)))
-        (parameters-of (rest parts))))))
+    (cond
+      ((empty? parts) (list))
+      ((parameter? (first parts))
+       (prepend (first parts)
+                (parameters-of (rest parts))))
+      (else (parameters-of (rest parts))))))
 
 (def version-form
-  (fn (settings)
-    (if (empty? settings)
-      (quote none)
-      (if (version-key? (first settings))
-        (template (some (str (unquote (first (rest settings))))))
-        (version-form (rest settings))))))
+  (fn (settings) (setting-form settings "version")))
+
+(def details-form
+  (fn (settings) (setting-form settings "details")))
+
+(def examples-form
+  (fn (parts)
+    (template (vec (splice (text-forms (examples-of parts)))))))
 
 (def only
   (fn (parameters arguments)
@@ -92,8 +95,47 @@
   (fn (name before after)
     (symbol name (string before (symbol-name name) after))))
 
-(def version-key?
-  (fn (item)
+(def setting-form
+  (fn (settings key)
+    (cond
+      ((empty? settings) (quote none))
+      ((setting-key? (first settings) key)
+       (template (some (str (unquote (first (rest settings)))))))
+      (else (setting-form (rest settings) key)))))
+
+(def setting-key?
+  (fn (item key)
     (if (keyword? item)
-      (value-eq (keyword-name item) "version")
+      (value-eq (keyword-name item) key)
       false)))
+
+(def parameter?
+  (fn (part)
+    (if (list? part)
+      (bool-not (examples-list? part))
+      false)))
+
+(def examples-of
+  (fn (parts)
+    (cond
+      ((empty? parts) (list))
+      ((examples-list? (first parts)) (rest (first parts)))
+      (else (examples-of (rest parts))))))
+
+(def examples-list?
+  (fn (part)
+    (cond
+      ((bool-not (list? part)) false)
+      ((empty? part) false)
+      ((bool-not (symbol? (first part))) false)
+      ((empty? (rest part)) false)
+      ((value-eq (symbol-name (first part)) "examples")
+       (string? (first (rest part))))
+      (else false))))
+
+(def text-forms
+  (fn (texts)
+    (if (empty? texts)
+      (list)
+      (prepend (template (str (unquote (first texts))))
+               (text-forms (rest texts))))))

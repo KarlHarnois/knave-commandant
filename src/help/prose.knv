@@ -1,0 +1,26 @@
+(module
+  "Writes the two sections of a help page that hold prose: the long description and the examples.")
+
+(use help/wrap wrap)
+
+(export details-section examples-section)
+
+(def examples-title "Examples:")
+
+(def indent "  ")
+
+(def line-break "\n")
+
+(defn details-section (spec width)
+  (map-some (clone (:details spec))
+    (fn (details)
+      (join (wrap (as-str details) width) line-break))))
+
+(defn examples-section (spec)
+  (if (empty? (:examples spec))
+    none
+    (some (str examples-title line-break
+               (join (collect (map (iter (:examples spec)) example-line))
+                     line-break)))))
+
+(defn example-line (example) (str indent example))

@@ -44,6 +44,8 @@ A command takes arguments and options:
   (dir string :default "." :about "The folder to build"))
 
 (defcommand serve "Serves the site."
+  :details "Serves every file under the folder and logs each request."
+  (examples "site serve" "site serve --port 9000")
   (:port u16
          :short p
          :default 8000
