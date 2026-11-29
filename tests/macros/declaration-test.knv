@@ -26,9 +26,8 @@
   (assert (= (:version (described-spec))
              (some (str "9.9.9")))))
 
-(deftest arguments-and-options-are-sorted-by-kind
-  (assert (= (len (:arguments (described-spec)))
-             1))
+(deftest args-and-options-are-sorted-by-kind
+  (assert (= (len (:args (described-spec))) 1))
   (assert (= (len (:options (described-spec))) 1)))
 
 (deftest a-bare-command-has-no-about-and-no-version
@@ -45,12 +44,11 @@
                   (str "explained --flag in.txt")))))
 
 (deftest an-examples-list-is-not-a-parameter
-  (assert (= (len (:arguments (explained-spec)))
-             1))
+  (assert (= (len (:args (explained-spec))) 1))
   (assert (= (len (:options (explained-spec))) 1)))
 
-(deftest an-argument-named-examples-stays-a-parameter
-  (assert (= (len (:arguments (listing-spec))) 1))
+(deftest an-arg-named-examples-stays-a-parameter
+  (assert (= (len (:args (listing-spec))) 1))
   (assert (empty? (:examples (listing-spec)))))
 
 (deftest a-command-without-details-or-examples-has-none

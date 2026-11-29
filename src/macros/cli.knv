@@ -48,7 +48,7 @@
                     :details (unquote (details-form (settings-of parts)))
                     :examples (unquote (examples-form parts))
                     :version (unquote (version-form (settings-of parts)))
-                    :arguments (vec)
+                    :args (vec)
                     :options (vec (splice (specs options)))
                     :subcommands (vec (splice (subcommand-specs commands)))))
                 (type (unquote (named name "matches->" ""))
