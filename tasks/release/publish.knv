@@ -3,7 +3,7 @@
 
 (use release/plan planned-release)
 (use release/publish-error publish-error)
-(use release/shell gh git)
+(use release/shell gh)
 
 (export publish)
 
@@ -20,5 +20,4 @@
                            (as-str tag)
                            "--notes"
                            (as-str (:notes planned)))))
-      (try (git (vec "fetch" "origin" "--tags")))
       (ok (println "Published " url)))))
