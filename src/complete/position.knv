@@ -52,7 +52,8 @@
     (options-end (assoc position :expecting expectation/args-only))
     ((word text) (after-plain-word position text))))
 
-(type after-flag (fn (position (ref flag)) position))
+(type after-flag
+  (fn (position (ref flag)) position))
 
 (defn after-flag (position flag)
   (match (find-hit (ref (:scope position)) flag)
@@ -61,7 +62,8 @@
      (with-given position (ref option)))
     (none position)))
 
-(type after-assignment (fn (position (ref flag)) position))
+(type after-assignment
+  (fn (position (ref flag)) position))
 
 (defn after-assignment (position flag)
   (match (find-hit (ref (:scope position)) flag)
@@ -86,7 +88,8 @@
     (entered position text)
     (arg-filled position)))
 
-(type entered (fn (position (ref string)) position))
+(type entered
+  (fn (position (ref string)) position))
 
 (defn entered (position text)
   (match (find-subcommand (ref (:scope position))
