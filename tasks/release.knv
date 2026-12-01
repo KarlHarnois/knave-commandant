@@ -23,6 +23,7 @@
 
 (defstruct planned-release
   :tag string
+  :commit string
   :notes string)
 
 (defenum publish-error
@@ -99,7 +100,8 @@
             head (git (vec "rev-parse" "HEAD")))
     (ok (->planned-release
           :tag (version->tag (next-version current bump))
-          :notes (release-notes pull-requests repository-url head)))))
+          :notes (release-notes pull-requests repository-url head)
+          :commit head))))
 
 (type merged-pull-requests
   (fn ()
@@ -131,14 +133,15 @@
 
 (defn publish (planned)
   (let (tag (:tag planned))
-    (try (git (vec "tag" "-a" (as-str tag) "-m" (as-str tag))))
-    (try (git (vec "push" "origin" (as-str tag))))
     (let-try (url (gh (vec "release" "create"
                            (as-str tag)
-                           "--verify-tag" "--title"
+                           "--target"
+                           (as-str (:commit planned))
+                           "--title"
                            (as-str tag)
                            "--notes"
                            (as-str (:notes planned)))))
+      (try (git (vec "fetch" "origin" "--tags")))
       (ok (println "Published " url)))))
 
 (defn git (args)
