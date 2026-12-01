@@ -1,6 +1,7 @@
 (module
   "Lists the long options a command line can still take: each option not yet given, a switch's negation, and the built-in options.")
 
+(use complete/position position)
 (use scan/hits negation-prefix)
 (use spec/builtins builtin-options-of)
 
@@ -8,6 +9,9 @@
                  switch-state value-kind)
 
 (export flags-offered)
+
+(type flags-offered
+  (fn ((ref position)) (vec string)))
 
 (defn flags-offered (position)
   (let (flags (vec))
