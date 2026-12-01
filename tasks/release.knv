@@ -1,13 +1,15 @@
 (module
   "Tags main with the next version and publishes a GitHub release listing the pull requests merged since the last tag.")
 
-(use release-notes bump next-version notes-error
-                   notes-error->message pull-request
-                   release-notes released-in text->bump
-                   text->pull-requests text->version
-                   version->tag)
+(use release/notes pull-request release-notes released-in
+                   text->pull-requests)
 
-(use shell capture command-failure failure->message)
+(use release/notes-error notes-error notes-error->message)
+
+(use release/version bump next-version text->bump
+                     text->version version->tag)
+
+(use release/shell capture command-failure failure->message)
 
 (def release-branch "main")
 

@@ -1,8 +1,7 @@
-(use release-notes ->pull-request bump next-version
-                   notes-error notes-error->message
-                   release-notes released-in text->bump
-                   text->pull-requests text->version
-                   version->tag)
+(use release/notes ->pull-request release-notes released-in
+                   text->pull-requests)
+
+(use release/notes-error notes-error notes-error->message)
 
 (def repository-url "https://github.com/someone/project")
 
@@ -10,39 +9,6 @@
   (->pull-request :number number
                   :title (str "Pull request " number)
                   :merge-commit (str commit)))
-
-(deftest reads-a-bump
-  (assert (= (text->bump "minor") (ok bump/minor))))
-
-(deftest refuses-an-unknown-bump
-  (assert (= (text->bump "huge")
-             (err (notes-error/unknown-bump (str "huge"))))))
-
-(deftest reads-a-tag
-  (assert (= (map-ok (text->version "v0.14.2") version->tag)
-             (ok (str "v0.14.2")))))
-
-(deftest refuses-a-tag-without-three-numbers
-  (assert (= (text->version "v1.2")
-             (err (notes-error/malformed-tag (str "v1.2"))))))
-
-(deftest a-major-bump-resets-minor-and-patch
-  (assert (= (map-ok (text->version "v1.4.2")
-               (fn (current)
-                 (version->tag (next-version current bump/major))))
-             (ok (str "v2.0.0")))))
-
-(deftest a-minor-bump-resets-patch
-  (assert (= (map-ok (text->version "v1.4.2")
-               (fn (current)
-                 (version->tag (next-version current bump/minor))))
-             (ok (str "v1.5.0")))))
-
-(deftest a-patch-bump-keeps-major-and-minor
-  (assert (= (map-ok (text->version "v1.4.2")
-               (fn (current)
-                 (version->tag (next-version current bump/patch))))
-             (ok (str "v1.4.3")))))
 
 (deftest reads-pull-request-lines
   (assert (= (text->pull-requests "7\tabc\tAdd a thing\n8\tdef\tFix a thing")

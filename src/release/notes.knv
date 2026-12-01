@@ -1,0 +1,77 @@
+(module
+  "Lists the pull requests merged since the last release as its notes.")
+
+(use release/notes-error notes-error)
+
+(export ->pull-request pull-request release-notes
+        released-in text->pull-requests)
+
+(defstruct pull-request
+  :number int
+  :title string
+  :merge-commit string)
+
+(defn text->pull-requests (text)
+  (let (rows (collect (lines text)))
+    (loop (index 0
+           pull-requests (vec))
+      (if (>= index (len rows))
+        (ok pull-requests)
+        (let-try (pull-request (row->pull-request (at rows index)))
+          (recur (inc index) (appended pull-requests pull-request)))))))
+
+(type row->pull-request
+  (fn ((ref str))
+    (result pull-request notes-error)))
+
+(defn row->pull-request (row)
+  (let (fields (collect (split row "\t")))
+    (if (= (len fields) 3)
+      (let-try (number (pull-request-number row (at fields 0)))
+        (ok (->pull-request :number number
+                            :title (str (at fields 2))
+                            :merge-commit (str (at fields 1)))))
+      (err (notes-error/malformed-pull-request (str row))))))
+
+(defn pull-request-number (row text)
+  (map-err (the (result int parse-int-error) (parse text))
+    (fn (_)
+      (notes-error/malformed-pull-request (str row)))))
+
+(defn released-in (pull-requests commits)
+  (let (released (collect (map (filter (iter pull-requests)
+                                 (fn (pull-request)
+                                   (merged-in? pull-request commits)))
+                               clone)))
+    (if (empty? released)
+      (err notes-error/nothing-to-release)
+      (ok (by-number released)))))
+
+(defn merged-in? (pull-request commits)
+  (any? (iter commits)
+    (fn (commit)
+      (= (as-str commit)
+         (as-str (:merge-commit pull-request))))))
+
+(defn by-number (pull-requests)
+  (let (sorted pull-requests)
+    (sort-by! sorted
+      (fn (pull-request) (:number pull-request)))
+    sorted))
+
+(defn release-notes (pull-requests repository-url commit)
+  (str (join (collect (map (iter pull-requests)
+                        (fn (pull-request)
+                          (bullet pull-request repository-url))))
+             "\n")
+       "\n\nPin: `:rev \"" commit "\"`"))
+
+(defn bullet (pull-request repository-url)
+  (let (number (:number pull-request))
+    (str "- "
+         (:title pull-request)
+         " ([#" number "](" repository-url "/pull/" number
+         "))")))
+
+(defn appended (items item)
+  (let (all items) (push! all item) all))

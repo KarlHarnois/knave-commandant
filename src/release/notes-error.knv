@@ -1,0 +1,21 @@
+(module
+  "Names each way working out a release's tag and notes can fail.")
+
+(export notes-error notes-error->message)
+
+(defenum notes-error
+  (unknown-bump string)
+  (malformed-tag string)
+  (malformed-pull-request string)
+  nothing-to-release)
+
+(defn notes-error->message (failure)
+  (match failure
+    ((unknown-bump text)
+     (str "unknown bump `" text
+          "`: expected major, minor or patch"))
+    ((malformed-tag tag)
+     (str "the last tag `" tag "` is not vMAJOR.MINOR.PATCH"))
+    ((malformed-pull-request row)
+     (str "cannot read the pull request line `" row "`"))
+    (nothing-to-release (str "no pull request was merged since the last release"))))
