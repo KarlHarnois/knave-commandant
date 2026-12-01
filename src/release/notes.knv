@@ -26,12 +26,22 @@
 
 (defn row->pull-request (row)
   (let (fields (collect (split row "\t")))
-    (if (= (len fields) 3)
+    (if (>= (len fields) field-count)
       (let-try (number (pull-request-number row (at fields 0)))
         (ok (->pull-request :number number
-                            :title (str (at fields 2))
+                            :title (title-after row fields)
                             :merge-commit (str (at fields 1)))))
       (err (release-error/malformed-pull-request (str row))))))
+
+(def field-count 3)
+
+(def field-separator-width 1)
+
+(defn title-after (row fields)
+  (let (title-start (+ (len (at fields 0))
+                       (len (at fields 1))
+                       (* 2 field-separator-width)))
+    (str (subs row title-start (len row)))))
 
 (defn pull-request-number (row text)
   (map-err (the (result int parse-int-error) (parse text))

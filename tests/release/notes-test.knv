@@ -20,6 +20,12 @@
                                       :title (str "Fix a thing")
                                       :merge-commit (str "def")))))))
 
+(deftest keeps-a-tab-inside-a-pull-request-title
+  (assert (= (text->pull-requests "7\tabc\tFix\tparser")
+             (ok (vec (->pull-request :number 7
+                                      :title (str "Fix\tparser")
+                                      :merge-commit (str "abc")))))))
+
 (deftest refuses-a-pull-request-line-without-three-fields
   (assert (= (text->pull-requests "7\tabc")
              (err (release-error/malformed-pull-request (str "7\tabc"))))))
