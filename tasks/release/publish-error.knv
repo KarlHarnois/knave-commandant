@@ -1,0 +1,30 @@
+(module
+  "Names each way cutting a release can fail.")
+
+(use release/branch release-branch)
+
+(use release/release-error release-error
+                           release-error->message)
+
+(use release/shell command-failure failure->message)
+
+(export publish-error publish-error->message)
+
+(defenum publish-error
+  (release release-error)
+  (command command-failure)
+  dirty-tree
+  (wrong-branch string)
+  out-of-date)
+
+(defn publish-error->message (failure)
+  (match failure
+    ((release cause) (release-error->message cause))
+    ((command cause) (failure->message cause))
+    (dirty-tree (str "commit or stash your changes before a release"))
+    ((wrong-branch branch)
+     (str "releases are cut from " release-branch ", not "
+          branch))
+    (out-of-date (str release-branch " differs from origin/"
+                      release-branch
+                      ": pull or push first"))))

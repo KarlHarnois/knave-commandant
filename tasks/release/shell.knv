@@ -1,7 +1,7 @@
 (module
   "Runs a program and returns its trimmed standard output, or why it failed.")
 
-(export capture command-failure failure->message)
+(export command-failure failure->message gh git)
 
 (defstruct command-failure
   :command string
@@ -12,6 +12,12 @@
     (fn (reason)
       (->command-failure :command (str program " " (join args " "))
                          :reason reason))))
+
+(defn git (args)
+  (capture "git" (collect (map args str))))
+
+(defn gh (args)
+  (capture "gh" (collect (map args str))))
 
 (defn failure->message (failure)
   (str "`" (:command failure) "` failed: " (:reason failure)))

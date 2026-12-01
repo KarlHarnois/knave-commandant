@@ -1,0 +1,24 @@
+(module
+  "Creates the release's tag and its GitHub release in one step.")
+
+(use release/plan planned-release)
+(use release/publish-error publish-error)
+(use release/shell gh git)
+
+(export publish)
+
+(type publish
+  (fn (planned-release) (result unit publish-error)))
+
+(defn publish (planned)
+  (let (tag (:tag planned))
+    (let-try (url (gh (vec "release" "create"
+                           (as-str tag)
+                           "--target"
+                           (as-str (:commit planned))
+                           "--title"
+                           (as-str tag)
+                           "--notes"
+                           (as-str (:notes planned)))))
+      (try (git (vec "fetch" "origin" "--tags")))
+      (ok (println "Published " url)))))

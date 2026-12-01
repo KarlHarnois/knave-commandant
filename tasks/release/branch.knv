@@ -1,0 +1,6 @@
+(module
+  "Names the branch that releases are cut from.")
+
+(export release-branch)
+
+(def release-branch "main")

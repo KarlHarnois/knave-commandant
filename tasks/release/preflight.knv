@@ -1,0 +1,40 @@
+(module
+  "Refuses to cut a release unless the release branch is checked out, clean and matches origin.")
+
+(use release/branch release-branch)
+(use release/publish-error publish-error)
+(use release/shell git)
+
+(export ensure-ready)
+
+(defn ensure-ready ()
+  (try (ensure-clean))
+  (try (ensure-on-release-branch))
+  (ensure-up-to-date))
+
+(type ensure-clean
+  (fn () (result unit publish-error)))
+
+(defn ensure-clean ()
+  (if (empty? (try (git (vec "status" "--porcelain"))))
+    (ok (do))
+    (err publish-error/dirty-tree)))
+
+(type ensure-on-release-branch
+  (fn () (result unit publish-error)))
+
+(defn ensure-on-release-branch ()
+  (let (branch (try (git (vec "rev-parse" "--abbrev-ref" "HEAD"))))
+    (if (= branch release-branch)
+      (ok (do))
+      (err (publish-error/wrong-branch branch)))))
+
+(type ensure-up-to-date
+  (fn () (result unit publish-error)))
+
+(defn ensure-up-to-date ()
+  (try (git (vec "fetch" "origin" "--tags")))
+  (if (= (try (git (vec "rev-parse" "HEAD")))
+         (try (git (vec "rev-parse" (as-str (str "origin/" release-branch))))))
+    (ok (do))
+    (err publish-error/out-of-date)))
