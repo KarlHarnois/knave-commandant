@@ -10,7 +10,7 @@
 (defn capture (program args)
   (map-err (run-program program (ref args))
     (fn (reason)
-      (->command-failure :command (str program " " (join args " "))
+      (->command-failure :command (command-name program (ref args))
                          :reason reason))))
 
 (defn git (args)
@@ -18,6 +18,13 @@
 
 (defn gh (args)
   (capture "gh" (collect (map args str))))
+
+(def shown-argument-count 2)
+
+(defn command-name (program args)
+  (str program " "
+       (join (collect (map (take (iter args) shown-argument-count) str))
+             " ")))
 
 (defn failure->message (failure)
   (str "`" (:command failure) "` failed: " (:reason failure)))
