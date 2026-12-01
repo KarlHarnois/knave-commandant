@@ -1,7 +1,7 @@
 (module
   "Lists the pull requests merged since the last release as its notes.")
 
-(use release/notes-error notes-error)
+(use release/release-error release-error)
 
 (export ->pull-request pull-request release-notes
         released-in text->pull-requests)
@@ -22,7 +22,7 @@
 
 (type row->pull-request
   (fn ((ref str))
-    (result pull-request notes-error)))
+    (result pull-request release-error)))
 
 (defn row->pull-request (row)
   (let (fields (collect (split row "\t")))
@@ -31,12 +31,12 @@
         (ok (->pull-request :number number
                             :title (str (at fields 2))
                             :merge-commit (str (at fields 1)))))
-      (err (notes-error/malformed-pull-request (str row))))))
+      (err (release-error/malformed-pull-request (str row))))))
 
 (defn pull-request-number (row text)
   (map-err (the (result int parse-int-error) (parse text))
     (fn (_)
-      (notes-error/malformed-pull-request (str row)))))
+      (release-error/malformed-pull-request (str row)))))
 
 (defn released-in (pull-requests commits)
   (let (released (collect (map (filter (iter pull-requests)
@@ -44,7 +44,7 @@
                                    (merged-in? pull-request commits)))
                                clone)))
     (if (empty? released)
-      (err notes-error/nothing-to-release)
+      (err release-error/nothing-to-release)
       (ok (by-number released)))))
 
 (defn merged-in? (pull-request commits)

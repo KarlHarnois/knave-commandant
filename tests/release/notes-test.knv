@@ -1,7 +1,8 @@
 (use release/notes ->pull-request release-notes released-in
                    text->pull-requests)
 
-(use release/notes-error notes-error notes-error->message)
+(use release/release-error release-error
+                           release-error->message)
 
 (def repository-url "https://github.com/someone/project")
 
@@ -21,7 +22,7 @@
 
 (deftest refuses-a-pull-request-line-without-three-fields
   (assert (= (text->pull-requests "7\tabc")
-             (err (notes-error/malformed-pull-request (str "7\tabc"))))))
+             (err (release-error/malformed-pull-request (str "7\tabc"))))))
 
 (deftest keeps-pull-requests-merged-in-range-by-number
   (assert (= (released-in (vec (fake-pull-request 9 "c9")
@@ -33,7 +34,7 @@
 (deftest refuses-a-release-without-pull-requests
   (assert (= (released-in (vec (fake-pull-request 5 "old"))
                           (vec (str "c3")))
-             (err notes-error/nothing-to-release))))
+             (err release-error/nothing-to-release))))
 
 (deftest writes-one-bullet-per-pull-request-then-the-pin
   (assert (= (release-notes (vec (fake-pull-request 36 "c36")
@@ -44,5 +45,5 @@
                   "\n" "Pin: `:rev \"c37\"`"))))
 
 (deftest explains-a-missing-release
-  (assert (= (notes-error->message notes-error/nothing-to-release)
+  (assert (= (release-error->message release-error/nothing-to-release)
              (str "no pull request was merged since the last release"))))

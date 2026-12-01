@@ -1,7 +1,7 @@
 (module
   "Reads the last release's tag and works out the next one.")
 
-(use release/notes-error notes-error)
+(use release/release-error release-error)
 
 (export bump next-version text->bump text->version version
         version->tag)
@@ -25,7 +25,7 @@
   (ok-or (map-some (find (iter bumps)
                      (fn (named) (= (first named) text)))
                    (fn (named) (second named)))
-         (notes-error/unknown-bump (str text))))
+         (release-error/unknown-bump (str text))))
 
 (def tag-prefix "v")
 
@@ -36,7 +36,7 @@
                 minor (version-part tag (at parts 1))
                 patch (version-part tag (at parts 2)))
         (ok (->version :major major :minor minor :patch patch)))
-      (err (notes-error/malformed-tag (str tag))))))
+      (err (release-error/malformed-tag (str tag))))))
 
 (defn unprefixed (tag)
   (if (starts-with? tag tag-prefix)
@@ -46,7 +46,7 @@
 (defn version-part (tag text)
   (map-err (the (result int parse-int-error) (parse text))
     (fn (_)
-      (notes-error/malformed-tag (str tag)))))
+      (release-error/malformed-tag (str tag)))))
 
 (defn version->tag (version)
   (str tag-prefix

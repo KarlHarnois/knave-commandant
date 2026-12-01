@@ -1,4 +1,4 @@
-(use release/notes-error notes-error)
+(use release/release-error release-error)
 
 (use release/version bump next-version text->bump
                      text->version version->tag)
@@ -8,7 +8,7 @@
 
 (deftest refuses-an-unknown-bump
   (assert (= (text->bump "huge")
-             (err (notes-error/unknown-bump (str "huge"))))))
+             (err (release-error/unknown-bump (str "huge"))))))
 
 (deftest reads-a-tag
   (assert (= (map-ok (text->version "v0.14.2") version->tag)
@@ -16,7 +16,7 @@
 
 (deftest refuses-a-tag-without-three-numbers
   (assert (= (text->version "v1.2")
-             (err (notes-error/malformed-tag (str "v1.2"))))))
+             (err (release-error/malformed-tag (str "v1.2"))))))
 
 (deftest a-major-bump-resets-minor-and-patch
   (assert (= (map-ok (text->version "v1.4.2")

@@ -4,7 +4,8 @@
 (use release/notes pull-request release-notes released-in
                    text->pull-requests)
 
-(use release/notes-error notes-error notes-error->message)
+(use release/release-error release-error
+                           release-error->message)
 
 (use release/version bump next-version text->bump
                      text->version version->tag)
@@ -24,8 +25,8 @@
   :tag string
   :notes string)
 
-(defenum release-error
-  (notes notes-error)
+(defenum publish-error
+  (release release-error)
   (command command-failure)
   dirty-tree
   (wrong-branch string)
@@ -43,7 +44,7 @@
 
 (type cut-release
   (fn ((ref str) release-mode)
-    (result unit release-error)))
+    (result unit publish-error)))
 
 (defn cut-release (bump-name mode)
   (let-try (bump (text->bump bump-name)
@@ -59,34 +60,34 @@
   (ensure-up-to-date))
 
 (type ensure-clean
-  (fn () (result unit release-error)))
+  (fn () (result unit publish-error)))
 
 (defn ensure-clean ()
   (if (empty? (try (git (vec "status" "--porcelain"))))
     (ok (do))
-    (err release-error/dirty-tree)))
+    (err publish-error/dirty-tree)))
 
 (type ensure-on-release-branch
-  (fn () (result unit release-error)))
+  (fn () (result unit publish-error)))
 
 (defn ensure-on-release-branch ()
   (let (branch (try (git (vec "rev-parse" "--abbrev-ref" "HEAD"))))
     (if (= branch release-branch)
       (ok (do))
-      (err (release-error/wrong-branch branch)))))
+      (err (publish-error/wrong-branch branch)))))
 
 (type ensure-up-to-date
-  (fn () (result unit release-error)))
+  (fn () (result unit publish-error)))
 
 (defn ensure-up-to-date ()
   (try (git (vec "fetch" "origin" "--tags")))
   (if (= (try (git (vec "rev-parse" "HEAD")))
          (try (git (vec "rev-parse" (as-str (str "origin/" release-branch))))))
     (ok (do))
-    (err release-error/out-of-date)))
+    (err publish-error/out-of-date)))
 
 (type plan-release
-  (fn (bump) (result planned-release release-error)))
+  (fn (bump) (result planned-release publish-error)))
 
 (defn plan-release (bump)
   (let-try (last-tag (git (vec "describe" "--tags" "--abbrev=0"))
@@ -102,7 +103,7 @@
 
 (type merged-pull-requests
   (fn ()
-    (result (vec pull-request) release-error)))
+    (result (vec pull-request) publish-error)))
 
 (defn merged-pull-requests ()
   (let-try (rows (gh (vec "pr" "list" "--state" "merged"
@@ -114,7 +115,7 @@
 
 (type commits-since
   (fn ((ref str))
-    (result (vec string) release-error)))
+    (result (vec string) publish-error)))
 
 (defn commits-since (tag)
   (let-try (commits (git (vec "rev-list" (as-str (str tag "..HEAD")))))
@@ -126,7 +127,7 @@
   (println (:notes planned)))
 
 (type publish
-  (fn (planned-release) (result unit release-error)))
+  (fn (planned-release) (result unit publish-error)))
 
 (defn publish (planned)
   (let (tag (:tag planned))
@@ -148,7 +149,7 @@
 
 (defn error->message (failure)
   (match failure
-    ((notes cause) (notes-error->message cause))
+    ((release cause) (release-error->message cause))
     ((command cause) (failure->message cause))
     (dirty-tree (str "commit or stash your changes before a release"))
     ((wrong-branch branch)
