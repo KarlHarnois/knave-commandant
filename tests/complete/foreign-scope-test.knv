@@ -1,0 +1,13 @@
+(use complete/position position-after)
+(use support/fixture site-spec words)
+
+(defstruct view
+  :scope int)
+
+(deftest another-struct-with-a-scope-field-leaves-completion-intact
+  (assert (= (:name (:scope (position-after (ref (site-spec))
+                                            (ref (words (vec "page" "add"))))))
+             "site page add")))
+
+(deftest another-struct-keeps-its-own-scope
+  (assert (= (:scope (->view :scope 3)) 3)))

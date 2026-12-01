@@ -36,6 +36,9 @@
      (assoc position :expecting expectation/anything))
     (args-only (arg-filled position))))
 
+(type after-open-word
+  (fn (position (ref string)) position))
+
 (defn after-open-word (position word)
   (let (items (word->items (ref (:scope position)) word))
     (reduce (iter items) position after-item)))
@@ -82,6 +85,9 @@
     (push! (:given next)
            (clone (:long option)))
     next))
+
+(type after-plain-word
+  (fn (position (ref string)) position))
 
 (defn after-plain-word (position text)
   (if (subcommands? (ref (:scope position)))
