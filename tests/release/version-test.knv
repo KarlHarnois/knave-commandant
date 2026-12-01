@@ -1,0 +1,37 @@
+(use release/release-error release-error)
+
+(use release/version bump next-version text->bump
+                     text->version version->tag)
+
+(deftest reads-a-bump
+  (assert (= (text->bump "minor") (ok bump/minor))))
+
+(deftest refuses-an-unknown-bump
+  (assert (= (text->bump "huge")
+             (err (release-error/unknown-bump (str "huge"))))))
+
+(deftest reads-a-tag
+  (assert (= (map-ok (text->version "v0.14.2") version->tag)
+             (ok (str "v0.14.2")))))
+
+(deftest refuses-a-tag-without-three-numbers
+  (assert (= (text->version "v1.2")
+             (err (release-error/malformed-tag (str "v1.2"))))))
+
+(deftest a-major-bump-resets-minor-and-patch
+  (assert (= (map-ok (text->version "v1.4.2")
+               (fn (current)
+                 (version->tag (next-version current bump/major))))
+             (ok (str "v2.0.0")))))
+
+(deftest a-minor-bump-resets-patch
+  (assert (= (map-ok (text->version "v1.4.2")
+               (fn (current)
+                 (version->tag (next-version current bump/minor))))
+             (ok (str "v1.5.0")))))
+
+(deftest a-patch-bump-keeps-major-and-minor
+  (assert (= (map-ok (text->version "v1.4.2")
+               (fn (current)
+                 (version->tag (next-version current bump/patch))))
+             (ok (str "v1.4.3")))))

@@ -1,0 +1,47 @@
+(module
+  "Runs a program and returns its trimmed standard output, or why it failed.")
+
+(export command-failure failure->message gh git)
+
+(defstruct command-failure
+  :command string
+  :reason string)
+
+(defn capture (program args)
+  (map-err (run-program program (ref args))
+    (fn (reason)
+      (->command-failure :command (command-name program (ref args))
+                         :reason reason))))
+
+(defn git (args)
+  (capture "git" (collect (map args str))))
+
+(defn gh (args)
+  (capture "gh" (collect (map args str))))
+
+(def shown-argument-count 2)
+
+(defn command-name (program args)
+  (str program " "
+       (join (collect (map (take (iter args) shown-argument-count) str))
+             " ")))
+
+(defn failure->message (failure)
+  (str "`" (:command failure) "` failed: " (:reason failure)))
+
+(type run-program
+  (fn ((ref str) (ref (vec string)))
+    (result string string)))
+
+(def run-program
+  (rust "{{
+  match std::process::Command::new({0}).args({1}).output() {{
+    Ok(output) if output.status.success() => {{
+      Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    }}
+    Ok(output) => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
+    Err(error) => Err(error.to_string()),
+  }}
+}}"
+    (fn ((ref str) (ref (vec string)))
+      (result string string))))

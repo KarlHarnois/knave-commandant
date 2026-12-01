@@ -1,0 +1,39 @@
+(module
+  "Tags main with the next version and publishes a GitHub release listing the pull requests merged since the last tag.")
+
+(use release/plan plan-release show)
+(use release/preflight ensure-ready)
+(use release/publish publish)
+
+(use release/publish-error publish-error
+                           publish-error->message)
+
+(use release/version text->bump)
+
+(defenum release-mode
+  dry-run
+  publish)
+
+(deftask release ((bump-name string) :dry-run false)
+  "Tags main with the next major, minor or patch version and publishes its GitHub release."
+  (match (cut-release (as-str bump-name)
+                      (switch->release-mode dry-run))
+    ((ok _) (do))
+    ((err failure)
+     (eprintln (publish-error->message failure))
+     (exit 1))))
+
+(defn switch->release-mode (dry-run)
+  (if dry-run release-mode/dry-run release-mode/publish))
+
+(type cut-release
+  (fn ((ref str) release-mode)
+    (result unit publish-error)))
+
+(defn cut-release (bump-name mode)
+  (let-try (bump (text->bump bump-name)
+            _ (ensure-ready)
+            planned (plan-release bump))
+    (match mode
+      (dry-run (ok (show planned)))
+      (publish (publish planned)))))

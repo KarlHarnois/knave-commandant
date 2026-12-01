@@ -1,0 +1,64 @@
+(module
+  "Works out the next release's tag and notes from the repository and its merged pull requests.")
+
+(use release/branch release-branch)
+
+(use release/notes pull-request release-notes released-in
+                   text->pull-requests)
+
+(use release/publish-error publish-error)
+(use release/shell gh git)
+
+(use release/version bump next-version text->version
+                     version->tag)
+
+(export plan-release planned-release show)
+
+(def merged-pull-requests-query
+  ".[] | \"\\(.number)\\t\\(.mergeCommit.oid)\\t\\(.title)\"")
+
+(defstruct planned-release
+  :tag string
+  :commit string
+  :notes string)
+
+(type plan-release
+  (fn (bump) (result planned-release publish-error)))
+
+(defn plan-release (bump)
+  (let-try (last-tag (git (vec "describe" "--tags" "--abbrev=0"))
+            current (text->version (as-str last-tag))
+            pull-requests (released-in (try (merged-pull-requests))
+                                       (ref (try (commits-since (as-str
+                                                                  last-tag)))))
+            repository-url (gh (vec "repo" "view" "--json" "url" "-q" ".url"))
+            head (git (vec "rev-parse" "HEAD")))
+    (ok (->planned-release
+          :tag (version->tag (next-version current bump))
+          :notes (release-notes pull-requests repository-url head)
+          :commit head))))
+
+(type merged-pull-requests
+  (fn ()
+    (result (vec pull-request) publish-error)))
+
+(defn merged-pull-requests ()
+  (let-try (rows (gh (vec "pr" "list" "--state" "merged"
+                          "--base" release-branch "--limit"
+                          "1000" "--json"
+                          "number,title,mergeCommit" "--jq"
+                          merged-pull-requests-query)))
+    (ok (try (text->pull-requests (as-str rows))))))
+
+(type commits-since
+  (fn ((ref str))
+    (result (vec string) publish-error)))
+
+(defn commits-since (tag)
+  (let-try (commits (git (vec "rev-list" (as-str (str tag "..HEAD")))))
+    (ok (collect (map (lines (as-str commits)) str)))))
+
+(defn show (planned)
+  (println (:tag planned))
+  (println)
+  (println (:notes planned)))

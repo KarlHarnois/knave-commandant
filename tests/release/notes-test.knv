@@ -1,0 +1,55 @@
+(use release/notes ->pull-request release-notes released-in
+                   text->pull-requests)
+
+(use release/release-error release-error
+                           release-error->message)
+
+(def repository-url "https://github.com/someone/project")
+
+(defn fake-pull-request (number commit)
+  (->pull-request :number number
+                  :title (str "Pull request " number)
+                  :merge-commit (str commit)))
+
+(deftest reads-pull-request-lines
+  (assert (= (text->pull-requests "7\tabc\tAdd a thing\n8\tdef\tFix a thing")
+             (ok (vec (->pull-request :number 7
+                                      :title (str "Add a thing")
+                                      :merge-commit (str "abc"))
+                      (->pull-request :number 8
+                                      :title (str "Fix a thing")
+                                      :merge-commit (str "def")))))))
+
+(deftest keeps-a-tab-inside-a-pull-request-title
+  (assert (= (text->pull-requests "7\tabc\tFix\tparser")
+             (ok (vec (->pull-request :number 7
+                                      :title (str "Fix\tparser")
+                                      :merge-commit (str "abc")))))))
+
+(deftest refuses-a-pull-request-line-without-three-fields
+  (assert (= (text->pull-requests "7\tabc")
+             (err (release-error/malformed-pull-request (str "7\tabc"))))))
+
+(deftest keeps-pull-requests-merged-in-range-by-number
+  (assert (= (released-in (vec (fake-pull-request 9 "c9")
+                               (fake-pull-request 3 "c3")
+                               (fake-pull-request 5 "old"))
+                          (vec (str "c3") (str "c9")))
+             (ok (vec (fake-pull-request 3 "c3") (fake-pull-request 9 "c9"))))))
+
+(deftest refuses-a-release-without-pull-requests
+  (assert (= (released-in (vec (fake-pull-request 5 "old"))
+                          (vec (str "c3")))
+             (err release-error/nothing-to-release))))
+
+(deftest writes-one-bullet-per-pull-request-then-the-pin
+  (assert (= (release-notes (vec (fake-pull-request 36 "c36")
+                                 (fake-pull-request 37 "c37"))
+                            repository-url "c37")
+             (str "- Pull request 36 ([#36](https://github.com/someone/project/pull/36))\n"
+                  "- Pull request 37 ([#37](https://github.com/someone/project/pull/37))\n"
+                  "\n" "Pin: `:rev \"c37\"`"))))
+
+(deftest explains-a-missing-release
+  (assert (= (release-error->message release-error/nothing-to-release)
+             (str "no pull request was merged since the last release"))))
