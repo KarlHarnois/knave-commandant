@@ -2,7 +2,7 @@
   "Answers what can complete the word under the cursor: option names, subcommand names, a value's choices, or paths.")
 
 (use complete/flags flags-offered)
-(use complete/position expectation position-after)
+(use complete/position expectation position position-after)
 (use scan/tokens short-prefix)
 (use spec/builtins help-command)
 (use spec/commands subcommands?)
@@ -54,6 +54,9 @@
       (fn (subcommand)
         (push! names (clone (:name subcommand)))))
     names))
+
+(type arg-completion
+  (fn ((ref position)) completion))
 
 (defn arg-completion (position)
   (match (arg-at (:args (:scope position))
