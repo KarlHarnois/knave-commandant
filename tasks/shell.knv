@@ -1,0 +1,34 @@
+(module
+  "Runs a program and returns its trimmed standard output, or why it failed.")
+
+(export capture command-failure failure->message)
+
+(defstruct command-failure
+  :command string
+  :reason string)
+
+(defn capture (program args)
+  (map-err (run-program program (ref args))
+    (fn (reason)
+      (->command-failure :command (str program " " (join args " "))
+                         :reason reason))))
+
+(defn failure->message (failure)
+  (str "`" (:command failure) "` failed: " (:reason failure)))
+
+(type run-program
+  (fn ((ref str) (ref (vec string)))
+    (result string string)))
+
+(def run-program
+  (rust "{{
+  match std::process::Command::new({0}).args({1}).output() {{
+    Ok(output) if output.status.success() => {{
+      Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    }}
+    Ok(output) => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
+    Err(error) => Err(error.to_string()),
+  }}
+}}"
+    (fn ((ref str) (ref (vec string)))
+      (result string string))))
