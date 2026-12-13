@@ -68,52 +68,6 @@ A command takes arguments and options:
      (println "Serving on port " (:port options)))))
 ```
 
-`(one-of text file)` says that a command line must give exactly one of the options `--text` and `--file`:
-
-```clj
-(defcommand report-add "Adds a report."
-  (id string :about "The item to report on")
-  (:text string :about "The text of the report")
-  (:file string :value-name path :about "Reads the text from a file")
-  (one-of text file))
-```
-
-The usage line shows the group as a required choice, `report-add [OPTIONS] (--text <TEXT> | --file <PATH>) <ID>`. Giving neither option, or both, is a usage error. An option in a group cannot also take `:required`, `:default` or `:env`, and a switch in a group cannot start `on`, since each would give the option a value without its flag.
-
-A group can carry help topics, for text that belongs to no single command. Each topic is a name, a one-line summary and a body:
-
-```clj
-(defcli site "Builds and serves a site."
-  (commands build serve)
-  (topics (layout "How the site folder is laid out"
-                  "Each page is a folder under `pages/`.")))
-```
-
-The group's help lists the topics under `Topics:`, and `site help layout` prints the body. A topic cannot share its name with a command or with `help`.
-
-A program can add its own sections to a command's help page, built at run time, such as the exit codes a command can return. A section has a title and either rows of a term and its description, or prose. Add it to the spec, then pass that spec to `parse-args`:
-
-```clj
-(use knave-commandant ->help-section ->section-row
-                      section-body with-help-section)
-
-(defn refusals ()
-  (->help-section
-    :title (str "Refusals")
-    :body (section-body/rows
-            (vec (->section-row :term (str "3")
-                                :description (str "A page has that title"))))))
-
-(defn main ()
-  (let (spec (unwrap-or (with-help-section (site-spec)
-                                           (ref (vec (str "serve")))
-                                           (refusals))
-                        (site-spec)))
-    (parse-args site spec)))
-```
-
-`with-help-section` takes the path of command words below the program, and returns `none` when the path names no command. The rows of a section share the columns of the options above them. A section of prose, `(section-body/prose text)`, wraps to the terminal width. `parse-args-from` takes the spec as its fourth argument.
-
 Each program completes its own command line in bash:
 
 ```sh
