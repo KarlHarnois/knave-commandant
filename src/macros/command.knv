@@ -2,7 +2,7 @@
   "Defines `defcommand`, which turns one declaration into a typed struct, its spec, its parse and its run.")
 
 (use prelude/macros header-shape)
-(use code empty? first symbol-name)
+(use code empty? fail first rest symbol-name)
 (use errors/cli-error cli-error)
 
 (use macros/declaration about-of bindings constructor-fields
@@ -58,9 +58,13 @@
 
 (def spec-form
   (fn (name given)
-    (if (empty? given)
-      (template ((unquote (named name "" "-spec"))))
-      (first given))))
+    (cond
+      ((empty? given)
+       (template ((unquote (named name "" "-spec")))))
+      ((empty? (rest given)) (first given))
+      (else (fail "only one spec can follow the command"
+              (first (rest given))
+              "add each help section to the spec first, as with `with-help-section`")))))
 
 (header-shape (defcommand name docstring))
 
