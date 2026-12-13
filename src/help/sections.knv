@@ -98,6 +98,10 @@
   (let (lines (wrap text (- width (len indent))))
     (if (empty? lines)
       none
-      (some (join (collect (map (iter lines)
-                             (fn (line) (str indent line))))
+      (some (join (collect (map (iter lines) indented))
                   line-break)))))
+
+(defn indented (line)
+  (if (empty? line)
+    (str)
+    (str indent line)))

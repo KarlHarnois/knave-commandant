@@ -71,3 +71,11 @@
                         12)
                  4)
              (some (str "Notes:\n  one two\n  three four")))))
+
+(deftest a-blank-line-of-prose-stays-blank
+  (assert (= (at (texts (ref (spec-with-sections (vec (notes
+                                                        "First.\n\nSecond."))))
+                        (->layout :term-width 4 :description-width 30)
+                        40)
+                 4)
+             (some (str "Notes:\n  First.\n\n  Second.")))))
