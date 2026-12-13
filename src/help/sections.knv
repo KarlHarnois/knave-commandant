@@ -1,0 +1,103 @@
+(module
+  "Gathers the titled sections of a help page that follow its usage line, the built-in ones and the program's own, and writes each one.")
+
+(use help/columns layout rows->text)
+
+(use help/rows ->help-row arg-rows command-rows help-row
+               option-rows topic-rows)
+
+(use help/wrap wrap)
+(use spec/sections help-section section-body section-row)
+
+(export page-section page-sections section->text
+        sections-rows)
+
+(def indent "  ")
+
+(def line-break "\n")
+
+(defenum page-body
+  (rows (vec help-row))
+  (prose string))
+
+(defstruct page-section
+  :title string
+  :body page-body)
+
+(defn page-sections (spec)
+  (let (sections (vec (rows-section "Commands" (command-rows spec))
+                      (rows-section "Topics" (topic-rows spec))
+                      (rows-section "Arguments" (arg-rows spec))
+                      (rows-section "Options" (option-rows spec))))
+    (for-each (iter (:sections spec))
+      (fn (section)
+        (push! sections (program-section section))))
+    sections))
+
+(defn rows-section (title rows)
+  (->page-section :title (str title)
+                  :body (page-body/rows rows)))
+
+(type program-section
+  (fn ((ref help-section)) page-section))
+
+(defn program-section (section)
+  (->page-section :title (clone (:title section))
+                  :body (program-body (:body section))))
+
+(defn program-body (body)
+  (match body
+    ((section-body/rows rows)
+     (page-body/rows (collect (map (iter rows) section-row->help-row))))
+    ((section-body/prose text) (page-body/prose (clone text)))))
+
+(type section-row->help-row
+  (fn ((ref section-row)) help-row))
+
+(defn section-row->help-row (row)
+  (->help-row :term (clone (:term row))
+              :description (clone (:description row))))
+
+(type sections-rows
+  (fn ((ref (vec page-section)))
+    (vec (vec help-row))))
+
+(defn sections-rows (sections)
+  (let (groups (vec))
+    (for-each (iter sections)
+      (fn (section)
+        (push-rows! (mut groups)
+                    (ref (:body section)))))
+    groups))
+
+(defn push-rows! (groups body)
+  (match body
+    ((page-body/rows rows) (push! groups (clone rows)))
+    (_ (do))))
+
+(type section->text
+  (fn ((ref page-section) (ref layout) int)
+    (option string)))
+
+(defn section->text (section layout width)
+  (map-some (body->text (ref (:body section)) layout width)
+    (fn (text)
+      (str (:title section) ":" line-break text))))
+
+(defn body->text (body layout width)
+  (match body
+    ((page-body/rows rows) (rows-text rows layout))
+    ((page-body/prose text) (prose-text (as-str text) width))))
+
+(defn rows-text (rows layout)
+  (if (empty? rows)
+    none
+    (some (rows->text rows layout))))
+
+(defn prose-text (text width)
+  (let (lines (wrap text (- width (len indent))))
+    (if (empty? lines)
+      none
+      (some (join (collect (map (iter lines)
+                             (fn (line) (str indent line))))
+                  line-break)))))

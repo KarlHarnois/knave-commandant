@@ -83,7 +83,8 @@
                                                         :placeholder (str "tag")
                                                         :delimiter none))))
     :subcommands (vec)
-    :topics (vec)))
+    :topics (vec)
+    :sections (vec)))
 
 (defn spec-requiring (name)
   (->command-spec :name (str "copy")
@@ -99,7 +100,8 @@
                                          :presence presence/required))
                   :options (vec)
                   :subcommands (vec)
-                  :topics (vec)))
+                  :topics (vec)
+                  :sections (vec)))
 
 (defn no-env () (->env :vars (vec)))
 
@@ -133,7 +135,8 @@
                                                                (fn (choice)
                                                                  (str (deref choice)))))))))
     :subcommands (vec)
-    :topics (vec)))
+    :topics (vec)
+    :sections (vec)))
 
 (defn scanned-texts (spec texts)
   (unwrap (finished-scan-of (unwrap-ok (scan-tokens (ref spec)
@@ -156,7 +159,8 @@
                                                :about (str "Logs more")
                                                :value value-kind/count))
                   :subcommands (vec (build-spec) (page-spec))
-                  :topics (vec)))
+                  :topics (vec)
+                  :sections (vec)))
 
 (defn command-spec-named (name about)
   (->command-spec :name (str name)
@@ -167,7 +171,8 @@
                   :args (vec)
                   :options (vec)
                   :subcommands (vec)
-                  :topics (vec)))
+                  :topics (vec)
+                  :sections (vec)))
 
 (defn build-spec ()
   (->command-spec
@@ -193,7 +198,8 @@
                                             :env (vec)
                                             :choices (vec)))))
     :subcommands (vec)
-    :topics (vec)))
+    :topics (vec)
+    :sections (vec)))
 
 (defn page-spec ()
   (->command-spec :name (str "page")
@@ -208,7 +214,8 @@
                                                         "Lists the pages."))
                   :topics (vec (->topic :name (str "layout")
                                         :summary (str "How pages are laid out")
-                                        :body (str "Each page is a folder.")))))
+                                        :body (str "Each page is a folder.")))
+                  :sections (vec)))
 
 (defn finished-scan-of (end)
   (match end
@@ -234,7 +241,8 @@
                                              :env (vec (str "DEPLOY_TOKEN"))
                                              :choices (vec)))))
                   :subcommands (vec)
-                  :topics (vec)))
+                  :topics (vec)
+                  :sections (vec)))
 
 (defn arg-named (name presence)
   (->arg-spec :name (str name)
@@ -261,7 +269,8 @@
                   :args args
                   :options (vec)
                   :subcommands (vec)
-                  :topics (vec)))
+                  :topics (vec)
+                  :sections (vec)))
 
 (defn spec-with-lists ()
   (->command-spec
@@ -282,7 +291,8 @@
                   (text-option "description" (vec (str "description-file")))
                   (text-option "description-file" (vec)))
     :subcommands (vec)
-    :topics (vec)))
+    :topics (vec)
+    :sections (vec)))
 
 (defn text-option (long conflicts)
   (->option-spec :conflicts-with conflicts

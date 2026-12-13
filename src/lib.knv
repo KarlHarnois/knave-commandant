@@ -20,6 +20,11 @@
 (use macros/cli defcli)
 (use macros/command defcommand parse-args parse-args-from)
 (use run exit-early process-env run run-with)
+(use spec/commands with-help-section)
+
+(use spec/sections ->help-section ->section-row help-section
+                   section-body section-row)
+
 (use spec/spec-error spec-error spec-error->message)
 (use spec/validate validate-spec)
 
@@ -31,16 +36,17 @@
                  value-slot)
 
 (export ->arg-spec ->command-spec ->early-exit ->env
-        ->env-var ->invalid-text ->list-slot
-        ->option-conflict ->option-spec ->switch-slot
-        ->topic ->usage-failure ->value-slot arg-spec
-        arg-text cli-error command-spec defchoice defcli
-        defcommand early-exit env env-var error->message
-        exit-early invalid-text list-slot matched-value
-        matches option-conflict option-spec option-value
-        output-stream parse-args parse-args-from parse-line
-        parse-line-into presence process-env repetition run
-        run-with spec->help spec->usage spec-error
+        ->env-var ->help-section ->invalid-text ->list-slot
+        ->option-conflict ->option-spec ->section-row
+        ->switch-slot ->topic ->usage-failure ->value-slot
+        arg-spec arg-text cli-error command-spec defchoice
+        defcli defcommand early-exit env env-var
+        error->message exit-early help-section invalid-text
+        list-slot matched-value matches option-conflict
+        option-spec option-value output-stream parse-args
+        parse-args-from parse-line parse-line-into presence
+        process-env repetition run run-with section-body
+        section-row spec->help spec->usage spec-error
         spec-error->message stop-reason switch-slot
         switch-state topic usage-failure validate-spec
-        value-kind value-slot)
+        value-kind value-slot with-help-section)

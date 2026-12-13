@@ -1,6 +1,8 @@
 (module
   "Describes a command: its arguments, its options, and how each option takes a value.")
 
+(use spec/sections help-section)
+
 (export ->arg-spec ->command-spec ->list-slot ->option-spec
         ->switch-slot ->topic ->value-slot arg-label
         arg-spec command-spec find-long find-short list-slot
@@ -19,7 +21,8 @@
   :args (vec arg-spec)
   :options (vec option-spec)
   :subcommands (vec command-spec)
-  :topics (vec topic))
+  :topics (vec topic)
+  :sections (vec help-section))
 
 (defstruct topic
   :name string

@@ -1,10 +1,11 @@
 (module
-  "Finds a command's subcommands, and the spec in effect after a path of them, with the parent's options carried down as global options.")
+  "Finds a command's subcommands, and the spec in effect after a path of them, with the parent's options carried down as global options. Adds a help section to the command at a path.")
 
+(use spec/sections help-section)
 (use spec/shapes command-spec)
 
 (export descended find-subcommand spec-at subcommand-names
-        subcommands?)
+        subcommands? with-help-section)
 
 (defn subcommands? (spec)
   (not (empty? (:subcommands spec))))
@@ -38,3 +39,44 @@
         (push! (:options merged) (clone option))))
     (assoc merged
            :name (str (:name parent) " " (:name subcommand)))))
+
+(type with-help-section
+  (fn (command-spec (ref (vec string)) help-section)
+    (option command-spec)))
+
+(defn with-help-section (spec path section)
+  (match (first path)
+    ((some name) (with-section-below spec name path section))
+    (none (some (pushed-section spec section)))))
+
+(defn pushed-section (spec section)
+  (let (changed spec)
+    (push! (:sections changed) section)
+    changed))
+
+(type with-section-below
+  (fn (command-spec (ref string)
+                    (ref (vec string))
+                    help-section)
+    (option command-spec)))
+
+(defn with-section-below (spec name path section)
+  (match (find (range 0 (len (:subcommands spec)))
+           (fn (index)
+             (= (:name (at (:subcommands spec) (deref index)))
+                name)))
+    ((some index)
+     (map-some (with-help-section (clone (at (:subcommands spec) index))
+                                  (ref (rest-of path))
+                                  section)
+               (fn (changed) (replaced-subcommand spec index changed))))
+    (none none)))
+
+(defn replaced-subcommand (spec index changed)
+  (let (updated spec)
+    (set-at! (:subcommands updated) index changed)
+    updated))
+
+(defn rest-of (path)
+  (collect (map (range 1 (len path))
+             (fn (index) (clone (at path index))))))

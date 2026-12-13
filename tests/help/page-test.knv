@@ -1,4 +1,8 @@
 (use help/page spec->help spec->usage)
+
+(use spec/sections ->help-section ->section-row
+                   section-body)
+
 (use spec/shapes ->option-spec value-kind)
 
 (use support/fixture page-spec serve-spec site-spec
@@ -94,3 +98,25 @@
                "Topics:\n"
                "  layout      How pages are laid out\n\n"
                "Options:\n" "  -h, --help  Print help"))))
+
+(defn spec-with-refusals ()
+  (assoc (spec-with-token)
+         :sections (vec (->help-section :title (str "Refusals")
+                                        :body (section-body/rows
+                                                (vec (->section-row
+                                                       :term (str "3")
+                                                       :description (str "The token is wrong")))))
+                        (->help-section :title (str "Notes")
+                                        :body (section-body/prose (str "Deploys only once a day."))))))
+
+(deftest a-program-section-ends-the-page-in-the-same-columns
+  (assert (= (spec->help (ref (spec-with-refusals)) 80)
+             (str "Deploys the site.\n\n"
+                  "Usage: deploy [OPTIONS] --token <TOKEN>\n\n"
+                  "Options:\n"
+                  "      --token <TOKEN>  The API token [env: DEPLOY_TOKEN]\n"
+                  "  -h, --help           Print help\n\n"
+                  "Refusals:\n"
+                  "  3                    The token is wrong\n\n"
+                  "Notes:\n"
+                  "  Deploys only once a day."))))

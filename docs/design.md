@@ -217,6 +217,16 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     and a topic on a command without subcommands, where no `help`
     command could show it. Completion offers the topics after `help`
     only, since a topic is not a command.
+20. **A program adds help sections as data, not as a callback.** A
+    `help-section` is a title and either rows of a term and a
+    description or prose, in the spec's `:sections`. The page prints
+    them after the options, in order, and their rows share the columns
+    of the built-in sections. A program computes them at run time,
+    adds them with `with-help-section` at a path of command words, and
+    hands the spec to `parse-args` or `parse-args-from`, which take it
+    in place of `(name-spec)`. A callback would make help depend on
+    code the spec cannot show, and the spec could no longer be
+    compared or printed as a value.
 
 ## 6. Limits from the compiler
 

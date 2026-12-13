@@ -36,6 +36,10 @@ jobs:
         if: matrix.example == 'site'
         working-directory: examples/${{ matrix.example }}
         run: knave run -- help layout
+      - name: Print a help page with a section added at run time
+        if: matrix.example == 'site'
+        working-directory: examples/${{ matrix.example }}
+        run: knave run -- page add --help | grep -q '^Refusals:$'
       - name: Print the completion script
         working-directory: examples/${{ matrix.example }}
         run: COMPLETE=bash knave run

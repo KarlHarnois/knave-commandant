@@ -1,0 +1,14 @@
+(use spec/sections ->help-section ->section-row
+                   section-body)
+
+(defn refusals ()
+  (->help-section :title (str "Refusals")
+                  :body (section-body/rows (vec (->section-row :term (str "3")
+                                                               :description (str
+                                                                              "The item is missing"))))))
+
+(deftest a-section-holds-its-title-and-rows
+  (assert (= (:title (refusals)) "Refusals"))
+  (assert (= (:body (refusals))
+             (section-body/rows (vec (->section-row :term (str "3")
+                                                    :description (str "The item is missing")))))))

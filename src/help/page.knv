@@ -1,10 +1,10 @@
 (module
   "Writes a command's usage line and its help page, laid out in columns that fit a width.")
 
-(use help/columns layout layout-for rows->text)
+(use help/columns layout-for)
 
-(use help/rows arg-rows command-rows help-row option-rows
-               topic-rows)
+(use help/sections page-sections section->text
+                   sections-rows)
 
 (use help/prose details-section examples-section)
 (use help/terms arg-term required-option-term)
@@ -18,36 +18,19 @@
 
 (def section-break "\n\n")
 
-(def line-break "\n")
-
-(defstruct row-section
-  :title string
-  :rows (vec help-row))
-
 (defn spec->help (spec width)
-  (let (row-sections (row-sections spec)
-        layout (layout-for (ref (collect (map (iter row-sections)
-                                           (fn (section)
-                                             (clone (:rows section))))))
+  (let (sections (page-sections spec)
+        layout (layout-for (ref (sections-rows (ref sections)))
                            width)
-        sections (vec (clone (:about spec))))
-    (push-some! (mut sections) (details-section spec width))
-    (push! sections (str "Usage: " (spec->usage spec)))
-    (push-some! (mut sections) (examples-section spec))
-    (for-each (iter row-sections)
+        texts (vec (clone (:about spec))))
+    (push-some! (mut texts) (details-section spec width))
+    (push! texts (str "Usage: " (spec->usage spec)))
+    (push-some! (mut texts) (examples-section spec))
+    (for-each (iter sections)
       (fn (section)
-        (push-rows! (mut sections) section (ref layout))))
-    (join sections section-break)))
-
-(defn row-sections (spec)
-  (vec (->row-section :title (str "Commands:")
-                      :rows (command-rows spec))
-       (->row-section :title (str "Topics:")
-                      :rows (topic-rows spec))
-       (->row-section :title (str "Arguments:")
-                      :rows (arg-rows spec))
-       (->row-section :title (str "Options:")
-                      :rows (option-rows spec))))
+        (push-some! (mut texts)
+                    (section->text section (ref layout) width))))
+    (join texts section-break)))
 
 (type spec->usage
   (fn ((ref command-spec)) string))
@@ -76,16 +59,3 @@
   (match section
     ((some text) (push! sections text))
     (none (do))))
-
-(type push-rows!
-  (fn ((mut (vec string))
-       (ref row-section)
-       (ref layout))
-    unit))
-
-(defn push-rows! (sections section layout)
-  (when (not (empty? (:rows section)))
-    (push! sections
-           (str (:title section)
-                line-break
-                (rows->text (ref (:rows section)) layout)))))

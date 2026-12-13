@@ -1,7 +1,9 @@
-(use lib ->arg-spec ->early-exit ->usage-failure arg-text
-         cli-error error->message matched-value option-value
+(use lib ->arg-spec ->early-exit ->help-section
+         ->section-row ->usage-failure arg-text cli-error
+         error->message matched-value option-value
          output-stream parse-line presence repetition
-         spec->help stop-reason switch-state)
+         section-body spec->help stop-reason switch-state
+         with-help-section)
 
 (use support/fixture env-with no-env no-words serve-spec
                      site-spec spec-with-args
@@ -249,3 +251,24 @@
              (err (answer (str "Each page is a folder.")
                           (stop-reason/topic (vec (str "page")
                                                   (str "layout"))))))))
+
+(defn refusals ()
+  (->help-section :title (str "Refusals")
+                  :body (section-body/rows (vec (->section-row :term (str "4")
+                                                               :description (str
+                                                                              "The page exists"))))))
+
+(defn site-with-refusals ()
+  (unwrap (with-help-section (site-spec)
+                             (ref (words (vec "page" "add")))
+                             (refusals))))
+
+(deftest a-section-added-at-run-time-ends-that-command-help
+  (assert (contains? (as-str (report-of (site-with-refusals)
+                                        (vec "page" "add" "--help")))
+                     "Refusals:\n  4                 The page exists")))
+
+(deftest a-section-added-to-one-command-stays-off-the-others
+  (assert (not (contains? (as-str (report-of (site-with-refusals)
+                                             (vec "page" "list" "--help")))
+                          "Refusals:"))))
