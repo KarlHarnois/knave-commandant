@@ -14,7 +14,8 @@
   :scope command-spec
   :expecting expectation
   :args-filled int
-  :given (vec string))
+  :given (vec string)
+  :switched-off (vec string))
 
 (defenum expectation
   anything
@@ -29,7 +30,8 @@
   (->position :scope (clone spec)
               :expecting expectation/anything
               :args-filled 0
-              :given (vec)))
+              :given (vec)
+              :switched-off (vec)))
 
 (defn after-word (position word)
   (match (:expecting position)
@@ -72,10 +74,25 @@
 
 (defn after-flag (position flag)
   (match (find-hit (ref (:scope position)) flag)
-    ((some (hit/direct option)) (after-option position option))
+    ((some (hit/direct option))
+     (after-option (switched-on position (ref option)) option))
     ((some (hit/negation option))
-     (with-given position (ref option)))
+     (switched-off (with-given position (ref option))
+                   (ref option)))
     (none position)))
+
+(defn switched-off (position option)
+  (let (next (switched-on position option))
+    (push! (:switched-off next)
+           (clone (:long option)))
+    next))
+
+(defn switched-on (position option)
+  (let (still-off (collect (map (filter (iter (:switched-off position))
+                                  (fn (name)
+                                    (not= (deref name) (:long option))))
+                                clone)))
+    (assoc position :switched-off still-off)))
 
 (type after-assignment
   (fn (position (ref flag)) position))

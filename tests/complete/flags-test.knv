@@ -1,4 +1,8 @@
 (use complete/flags flags-offered)
+
+(use spec/shapes ->one-of-group ->option-spec ->switch-slot
+                 switch-state value-kind)
+
 (use complete/position position-after)
 
 (use support/fixture no-words report-spec serve-spec
@@ -37,4 +41,27 @@
 
 (deftest a-given-option-hides-the-rest-of-its-one-of-group
   (assert (= (flags-after (report-spec) (vec "--text" "x"))
+             (words (vec "--quiet" "--help")))))
+
+(defn report-with-stdin ()
+  (let (spec (report-spec))
+    (push! (:options spec)
+           (->option-spec :conflicts-with (vec)
+                          :long (str "stdin")
+                          :short none
+                          :about (str "")
+                          :value (value-kind/switch (->switch-slot
+                                                      :initial switch-state/off
+                                                      :env (vec)))))
+    (assoc spec
+           :one-of-groups (vec (->one-of-group
+                                 :longs (words (vec "text" "file" "stdin")))))))
+
+(deftest a-member-switched-off-leaves-its-group-open
+  (assert (= (flags-after (report-with-stdin) (vec "7" "--no-stdin"))
+             (words (vec "--text" "--file" "--quiet" "--stdin" "--help")))))
+
+(deftest a-member-switched-on-again-closes-its-group
+  (assert (= (flags-after (report-with-stdin)
+                          (vec "7" "--no-stdin" "--stdin"))
              (words (vec "--quiet" "--help")))))
