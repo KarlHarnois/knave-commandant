@@ -237,7 +237,7 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     and two is the same `conflicting-options` error as a conflict, with
     the options in the order written. Like a conflict, it counts the
     flags written on the command line, not environment variables or
-    defaults. The usage line shows each group after the required
+    defaults, and a switch whose last flag is `--no-x` is not given. The usage line shows each group after the required
     options and before the arguments, as
     `(--text <TEXT> | --file <PATH>)`, so it keeps the order the usage
     line already had. A group of fewer than two options, a name that is

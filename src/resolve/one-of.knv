@@ -1,8 +1,11 @@
 (module
-  "Checks that a command line gives exactly one option of each one-of group.")
+  "Checks that a command line gives exactly one option of each one-of group. A switch turned off by its last flag, as `--no-x`, is not given.")
 
 (use errors/cli-error ->option-conflict cli-error)
-(use scan/state occurrence)
+
+(use scan/state occurrence occurrence-value
+                occurrences-named)
+
 (use spec/one-of group-flags in-group?)
 (use spec/shapes command-spec one-of-group)
 
@@ -45,10 +48,25 @@
     (for-each (iter occurrences)
       (fn (found)
         (when (and (in-group? group (as-str (:long found)))
+                   (sets-value? found occurrences)
                    (not (in-given? (ref given)
                                    (as-str (:long found)))))
           (push! given (clone found)))))
     given))
+
+(type sets-value?
+  (fn ((ref occurrence)
+       (ref (vec occurrence)))
+    bool))
+
+(defn sets-value? (found occurrences)
+  (and (not (negated? found))
+       (match (last (occurrences-named occurrences (as-str (:long found))))
+         ((some latest) (not (negated? latest)))
+         (none false))))
+
+(defn negated? (found)
+  (= (:value found) occurrence-value/negated))
 
 (defn in-given? (given long)
   (any? (iter given)

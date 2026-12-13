@@ -1,6 +1,10 @@
 (use errors/cli-error ->option-conflict cli-error)
 (use resolve/one-of check-one-of-given)
-(use support/fixture report-spec scanned-texts)
+
+(use spec/shapes ->one-of-group ->option-spec ->switch-slot
+                 switch-state value-kind)
+
+(use support/fixture report-spec scanned-texts words)
 
 (defn one-of-after (texts)
   (let (spec (report-spec))
@@ -18,3 +22,35 @@
   (assert (= (unwrap-err (one-of-after (vec "7" "--file=a.md" "--text" "Done")))
              (cli-error/conflicting-options (->option-conflict :written (str "--file")
                                                                :other (str "--text"))))))
+
+(defn report-with-stdin ()
+  (let (spec (report-spec))
+    (push! (:options spec)
+           (->option-spec :conflicts-with (vec)
+                          :long (str "stdin")
+                          :short none
+                          :about (str "")
+                          :value (value-kind/switch (->switch-slot
+                                                      :initial switch-state/off
+                                                      :env (vec)))))
+    (assoc spec
+           :one-of-groups (vec (->one-of-group
+                                 :longs (words (vec "text" "file" "stdin")))))))
+
+(defn stdin-after (texts)
+  (let (spec (report-with-stdin))
+    (check-one-of-given (ref spec)
+                        (ref (:occurrences (scanned-texts spec texts))))))
+
+(deftest a-negated-switch-does-not-give-its-option
+  (assert (= (unwrap-err (stdin-after (vec "7" "--no-stdin")))
+             (cli-error/missing-one-of (words
+                                         (vec "--text" "--file" "--stdin"))))))
+
+(deftest a-switch-turned-off-by-its-last-flag-is-not-given
+  (assert (= (unwrap-err (stdin-after (vec "7" "--stdin" "--no-stdin")))
+             (cli-error/missing-one-of (words
+                                         (vec "--text" "--file" "--stdin"))))))
+
+(deftest a-switch-turned-back-on-is-given
+  (assert (ok? (stdin-after (vec "7" "--no-stdin" "--stdin")))))
