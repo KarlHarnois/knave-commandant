@@ -1,0 +1,14 @@
+(use spec/one-of group-flags in-group?)
+(use spec/shapes ->one-of-group)
+(use support/fixture words)
+
+(defn text-or-file ()
+  (->one-of-group :longs (words (vec "text" "file"))))
+
+(deftest a-group-holds-each-option-it-names
+  (assert (in-group? (ref (text-or-file)) "file"))
+  (assert (not (in-group? (ref (text-or-file)) "quiet"))))
+
+(deftest a-group-names-its-options-as-flags
+  (assert (= (group-flags (ref (text-or-file)))
+             (words (vec "--text" "--file")))))

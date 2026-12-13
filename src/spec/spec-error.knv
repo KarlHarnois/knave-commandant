@@ -18,7 +18,10 @@
   (repeated-command string)
   (topic-without-commands string)
   (topic-names-command string)
-  (repeated-topic string))
+  (repeated-topic string)
+  (small-one-of-group (vec string))
+  (unknown-one-of-option string)
+  (required-one-of-option string))
 
 (defn spec-error->message (failure)
   (match failure
@@ -48,4 +51,13 @@
     ((topic-names-command name)
      (str "topic `" name "` has the name of a command"))
     ((repeated-topic name)
-     (str "two topics are named `" name "`"))))
+     (str "two topics are named `" name "`"))
+    ((small-one-of-group longs)
+     (str "a one-of group needs two options or more, but has "
+          (len longs)))
+    ((unknown-one-of-option name)
+     (str "a one-of group names `--" name
+          "`, which is not an option"))
+    ((required-one-of-option name)
+     (str "option `--" name
+          "` is required, so it cannot be one of a group"))))

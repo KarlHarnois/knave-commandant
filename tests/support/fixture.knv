@@ -6,18 +6,18 @@
 (use scan/tokens words->tokens)
 
 (use lib ->arg-spec ->command-spec ->env ->env-var
-         ->list-slot ->option-spec ->switch-slot ->topic
-         ->value-slot presence repetition switch-state
-         value-kind)
+         ->list-slot ->one-of-group ->option-spec
+         ->switch-slot ->topic ->value-slot presence
+         repetition switch-state value-kind)
 
 (use parse outcome parse)
 
 (export arg-named command-spec-named env-with no-env
         no-words page-spec parse-texts parse-with
-        repeated-arg scanned-texts serve-spec site-spec
-        spec-choosing spec-requiring spec-with-args
-        spec-with-choices spec-with-lists spec-with-token
-        usage-error words)
+        repeated-arg report-spec scanned-texts serve-spec
+        site-spec spec-choosing spec-requiring
+        spec-with-args spec-with-choices spec-with-lists
+        spec-with-token usage-error words)
 
 (defn parse-texts (texts)
   (parse-with (serve-spec) (no-env) texts))
@@ -84,7 +84,8 @@
                                                         :delimiter none))))
     :subcommands (vec)
     :topics (vec)
-    :sections (vec)))
+    :sections (vec)
+    :one-of-groups (vec)))
 
 (defn spec-requiring (name)
   (->command-spec :name (str "copy")
@@ -101,7 +102,8 @@
                   :options (vec)
                   :subcommands (vec)
                   :topics (vec)
-                  :sections (vec)))
+                  :sections (vec)
+                  :one-of-groups (vec)))
 
 (defn no-env () (->env :vars (vec)))
 
@@ -136,7 +138,8 @@
                                                                  (str (deref choice)))))))))
     :subcommands (vec)
     :topics (vec)
-    :sections (vec)))
+    :sections (vec)
+    :one-of-groups (vec)))
 
 (defn scanned-texts (spec texts)
   (unwrap (finished-scan-of (unwrap-ok (scan-tokens (ref spec)
@@ -160,7 +163,8 @@
                                                :value value-kind/count))
                   :subcommands (vec (build-spec) (page-spec))
                   :topics (vec)
-                  :sections (vec)))
+                  :sections (vec)
+                  :one-of-groups (vec)))
 
 (defn command-spec-named (name about)
   (->command-spec :name (str name)
@@ -172,7 +176,8 @@
                   :options (vec)
                   :subcommands (vec)
                   :topics (vec)
-                  :sections (vec)))
+                  :sections (vec)
+                  :one-of-groups (vec)))
 
 (defn build-spec ()
   (->command-spec
@@ -199,7 +204,8 @@
                                             :choices (vec)))))
     :subcommands (vec)
     :topics (vec)
-    :sections (vec)))
+    :sections (vec)
+    :one-of-groups (vec)))
 
 (defn page-spec ()
   (->command-spec :name (str "page")
@@ -215,7 +221,8 @@
                   :topics (vec (->topic :name (str "layout")
                                         :summary (str "How pages are laid out")
                                         :body (str "Each page is a folder.")))
-                  :sections (vec)))
+                  :sections (vec)
+                  :one-of-groups (vec)))
 
 (defn finished-scan-of (end)
   (match end
@@ -242,7 +249,8 @@
                                              :choices (vec)))))
                   :subcommands (vec)
                   :topics (vec)
-                  :sections (vec)))
+                  :sections (vec)
+                  :one-of-groups (vec)))
 
 (defn arg-named (name presence)
   (->arg-spec :name (str name)
@@ -270,7 +278,8 @@
                   :options (vec)
                   :subcommands (vec)
                   :topics (vec)
-                  :sections (vec)))
+                  :sections (vec)
+                  :one-of-groups (vec)))
 
 (defn spec-with-lists ()
   (->command-spec
@@ -292,7 +301,8 @@
                   (text-option "description-file" (vec)))
     :subcommands (vec)
     :topics (vec)
-    :sections (vec)))
+    :sections (vec)
+    :one-of-groups (vec)))
 
 (defn text-option (long conflicts)
   (->option-spec :conflicts-with conflicts
@@ -304,3 +314,29 @@
                                           :presence presence/optional
                                           :env (vec)
                                           :choices (vec)))))
+
+(defn report-spec ()
+  (->command-spec
+    :name (str "report")
+    :about (str "Adds a report.")
+    :details none
+    :examples (vec)
+    :version none
+    :args (vec (arg-named "id" presence/required))
+    :options (vec (text-option "text" (vec))
+                  (assoc (text-option "file" (vec))
+                         :value (value-kind/one
+                                  (->value-slot :value-name (some (str "path"))
+                                                :presence presence/optional
+                                                :env (vec)
+                                                :choices (vec))))
+                  (->option-spec :conflicts-with (vec)
+                                 :long (str "quiet")
+                                 :short (some (char "q"))
+                                 :about (str "")
+                                 :value value-kind/count))
+    :subcommands (vec)
+    :topics (vec)
+    :sections (vec)
+    :one-of-groups (vec (->one-of-group :longs (vec (str "text")
+                                                    (str "file"))))))

@@ -5,8 +5,9 @@
 
 (use spec/shapes ->option-spec value-kind)
 
-(use support/fixture page-spec serve-spec site-spec
-                     spec-requiring spec-with-token)
+(use support/fixture page-spec report-spec serve-spec
+                     site-spec spec-requiring
+                     spec-with-token)
 
 (def serve-help
   (str "Serves a folder over HTTP.\n" "\n"
@@ -120,3 +121,7 @@
                   "  3                    The token is wrong\n\n"
                   "Notes:\n"
                   "  Deploys only once a day."))))
+
+(deftest the-usage-shows-a-one-of-group-before-the-args
+  (assert (= (spec->usage (ref (report-spec)))
+             "report [OPTIONS] (--text <TEXT> | --file <PATH>) <ID>")))

@@ -1,8 +1,8 @@
 (use complete/flags flags-offered)
 (use complete/position position-after)
 
-(use support/fixture no-words serve-spec site-spec
-                     spec-with-lists words)
+(use support/fixture no-words report-spec serve-spec
+                     site-spec spec-with-lists words)
 
 (defn flags-after (spec preceding)
   (flags-offered (ref (position-after (ref spec)
@@ -34,3 +34,7 @@
 (deftest a-command-offers-the-options-of-its-parent
   (assert (= (flags-after (site-spec) (vec "build"))
              (words (vec "--port" "--verbose" "--help")))))
+
+(deftest a-given-option-hides-the-rest-of-its-one-of-group
+  (assert (= (flags-after (report-spec) (vec "--text" "x"))
+             (words (vec "--quiet" "--help")))))

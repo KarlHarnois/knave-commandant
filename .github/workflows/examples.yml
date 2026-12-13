@@ -40,6 +40,14 @@ jobs:
         if: matrix.example == 'site'
         working-directory: examples/${{ matrix.example }}
         run: knave run -- page add --help | grep -q '^Refusals:$'
+      - name: Refuse a command line without its required choice
+        if: matrix.example == 'site'
+        working-directory: examples/${{ matrix.example }}
+        run: |
+          status=0
+          report=$(knave run -- page edit home 2>&1 >/dev/null) || status=$?
+          test "$status" -eq 2 || { echo "::error::a missing choice exited with $status, not 2"; exit 1; }
+          echo "$report" | grep -qF '(--text <TEXT> | --file <PATH>)' || { echo "::error::the usage line does not show the choice"; exit 1; }
       - name: Print the completion script
         working-directory: examples/${{ matrix.example }}
         run: COMPLETE=bash knave run

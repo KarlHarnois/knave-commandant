@@ -5,8 +5,8 @@
          section-body spec->help stop-reason switch-state
          with-help-section)
 
-(use support/fixture env-with no-env no-words serve-spec
-                     site-spec spec-with-args
+(use support/fixture env-with no-env no-words report-spec
+                     serve-spec site-spec spec-with-args
                      spec-with-lists spec-with-token words)
 
 (defn line (spec env texts)
@@ -272,3 +272,15 @@
   (assert (not (contains? (as-str (report-of (site-with-refusals)
                                              (vec "page" "list" "--help")))
                           "Refusals:"))))
+
+(deftest a-missing-one-of-group-reports-the-required-choice
+  (assert (= (report-of (report-spec) (vec "7"))
+             (str "error: one of `--text` or `--file` is required\n\n"
+                  "Usage: report [OPTIONS] (--text <TEXT> | --file <PATH>) <ID>\n\n"
+                  "For more information, try `report --help`."))))
+
+(deftest two-options-of-a-one-of-group-conflict
+  (assert (= (own-sentence (line (report-spec)
+                                 (no-env)
+                                 (vec "7" "--text" "Done" "--file" "a.md")))
+             "usage: option `--text` cannot be used with `--file`")))

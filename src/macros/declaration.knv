@@ -5,6 +5,8 @@
           list list? prepend rest string string? symbol
           symbol-name symbol? value-eq)
 
+(use macros/named-lists list-named?)
+(use macros/one-of one-of-name)
 (use macros/parameters/parts arg?)
 (use macros/parameters/specs parameter-spec)
 
@@ -111,9 +113,10 @@
 
 (def parameter?
   (fn (part)
-    (if (list? part)
-      (bool-not (examples-list? part))
-      false)))
+    (cond
+      ((bool-not (list? part)) false)
+      ((examples-list? part) false)
+      (else (bool-not (list-named? part one-of-name))))))
 
 (def examples-of
   (fn (parts)

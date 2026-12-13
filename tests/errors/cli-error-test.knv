@@ -60,3 +60,14 @@
                                                         :text (str "abc")
                                                         :why none)))
              "invalid value `abc` for `--port`")))
+
+(deftest names-both-options-of-a-missing-one-of
+  (assert (= (error->message (cli-error/missing-one-of (vec (str "--text")
+                                                            (str "--file"))))
+             "one of `--text` or `--file` is required")))
+
+(deftest names-every-option-of-a-longer-missing-one-of
+  (assert (= (error->message (cli-error/missing-one-of (vec (str "--a")
+                                                            (str "--b")
+                                                            (str "--c"))))
+             "one of `--a`, `--b` or `--c` is required")))

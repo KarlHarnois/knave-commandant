@@ -1,7 +1,8 @@
 (module
-  "Turns a scan into matches: fills each argument, checks that a single-value option is given once, and settles each option.")
+  "Turns a scan into matches: fills each argument, checks that a single-value option is given once, that no conflict and each required choice holds, and settles each option.")
 
 (use resolve/args resolve-args)
+(use resolve/one-of check-one-of-given)
 (use resolve/conflicts check-conflicts)
 (use errors/cli-error cli-error)
 (use values/matches ->matches one-text)
@@ -15,6 +16,7 @@
   (let-try (args (resolve-args spec (ref (:positionals scan))))
     (try (check-no-repeated spec (ref (:occurrences scan))))
     (try (check-conflicts spec (ref (:occurrences scan))))
+    (try (check-one-of-given spec (ref (:occurrences scan))))
     (let (found (->matches :path (clone (:path scan))
                            :args args
                            :options (option-matches spec env

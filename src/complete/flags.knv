@@ -4,6 +4,7 @@
 (use complete/position position)
 (use scan/hits negation-prefix)
 (use spec/builtins builtin-options-of)
+(use spec/one-of in-group?)
 
 (use spec/shapes find-long long-flag option-spec
                  switch-state value-kind)
@@ -69,7 +70,15 @@
 
 (defn conflict? (spec option given)
   (or (names? option given)
-      (given-names? spec given (as-str (:long option)))))
+      (given-names? spec given (as-str (:long option)))
+      (grouped-together? spec (as-str (:long option)) given)))
+
+(defn grouped-together? (spec long given)
+  (any? (iter (:one-of-groups spec))
+    (fn (group)
+      (and (not= long given)
+           (in-group? group long)
+           (in-group? group given)))))
 
 (defn names? (option long)
   (any? (iter (:conflicts-with option))

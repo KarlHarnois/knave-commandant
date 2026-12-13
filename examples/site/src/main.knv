@@ -35,6 +35,14 @@
   (:body-file string
               :about "Reads the text of the page from a file"))
 
+(defcommand page-edit "Replaces the text of a page."
+  (title string :about "The title of the page")
+  (:text string :about "The new text")
+  (:file string
+         :value-name path
+         :about "Reads the new text from a file")
+  (one-of text file))
+
 (defcommand page-list "Lists the pages."
   (filter (option string)
           :about "Lists only the pages whose title holds it"))
@@ -46,6 +54,7 @@
 
 (defcli page "Manages the pages."
   (commands (add page-add)
+            (edit page-edit)
             (list page-list)
             (remove page-remove)))
 

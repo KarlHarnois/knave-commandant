@@ -7,7 +7,8 @@
                  repetition required? switch-state
                  value-kind)
 
-(export arg-term option-term required-option-term)
+(export arg-term one-of-term option-term
+        required-option-term)
 
 (def no-short "    ")
 
@@ -47,6 +48,12 @@
        (:long option)
        (value-part (as-str (:long option))
                    (:value option))))
+
+(defn one-of-term (options)
+  (str "("
+       (join (collect (map (iter options) required-option-term))
+             " | ")
+       ")"))
 
 (defn short-part (short)
   (match short

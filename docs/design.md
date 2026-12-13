@@ -25,6 +25,7 @@ everything in the "default" column without the author writing anything.
 | Booleans | `--color` on, `--no-color` off when the default is on | default for switches whose default is true |
 | Repeats | `-vvv` counts, `--tag a --tag b` and `--tag a,b` collect, `<FILE>...` repeats | `count` and `(vec t)` types, `:delimiter` |
 | Conflicts | two options that cannot be given together are a usage error | `:conflicts-with` per option |
+| One of | a set of options of which exactly one must be given, shown as `(--a <A> \| --b <B>)` in the usage line | `(one-of a b)` per command |
 | Placeholders | values in capitals, as in `--port <PORT>` and `[PATH]` | default |
 | Choices | fixed set of values, listed in help and in the error | enum value types |
 | Env vars | flag beats env var beats default, both shown in help | `:env` per option |
@@ -227,6 +228,20 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     in place of `(name-spec)`. A callback would make help depend on
     code the spec cannot show, and the spec could no longer be
     compared or printed as a value.
+21. **A one-of group is a list of option names on the command.** The
+    spec's `:one-of-groups` holds each group, and `(one-of text file)`
+    in `defcommand` writes one. A command line must give exactly one
+    option of each group: none is the usage error `missing-one-of`,
+    and two is the same `conflicting-options` error as a conflict, with
+    the options in the order written. Like a conflict, it counts the
+    flags written on the command line, not environment variables or
+    defaults. The usage line shows each group after the required
+    options and before the arguments, as
+    `(--text <TEXT> | --file <PATH>)`, so it keeps the order the usage
+    line already had. A group of fewer than two options, a name that is
+    not an option, and a `:required` option in a group are spec
+    mistakes. A group lives on the command and not on each option, so
+    one list names it once and the macro needs no cross-references.
 
 ## 6. Limits from the compiler
 

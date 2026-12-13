@@ -30,3 +30,16 @@
 (deftest names-a-repeated-topic
   (assert (= (spec-error->message (spec-error/repeated-topic (str "layout")))
              "two topics are named `layout`")))
+
+(deftest names-a-one-of-group-too-small
+  (assert (= (spec-error->message (spec-error/small-one-of-group (vec (str "text"))))
+             "a one-of group needs two options or more, but has 1")))
+
+(deftest names-a-one-of-option-that-does-not-exist
+  (assert (= (spec-error->message (spec-error/unknown-one-of-option (str
+                                                                      "body")))
+             "a one-of group names `--body`, which is not an option")))
+
+(deftest names-a-required-option-in-a-one-of-group
+  (assert (= (spec-error->message (spec-error/required-one-of-option (str "token")))
+             "option `--token` is required, so it cannot be one of a group")))

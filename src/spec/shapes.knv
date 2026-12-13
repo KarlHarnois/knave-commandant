@@ -3,14 +3,14 @@
 
 (use spec/sections help-section)
 
-(export ->arg-spec ->command-spec ->list-slot ->option-spec
-        ->switch-slot ->topic ->value-slot arg-label
-        arg-spec command-spec find-long find-short list-slot
-        long-flag long-names long-prefix name->placeholder
-        option-required? option-spec presence repeated?
-        repetition required? short-takes-value? switch-slot
-        switch-state switch? takes-value? topic value-kind
-        value-slot)
+(export ->arg-spec ->command-spec ->list-slot ->one-of-group
+        ->option-spec ->switch-slot ->topic ->value-slot
+        arg-label arg-spec command-spec find-long find-short
+        list-slot long-flag long-names long-prefix
+        name->placeholder one-of-group option-required?
+        option-spec presence repeated? repetition required?
+        short-takes-value? switch-slot switch-state switch?
+        takes-value? topic value-kind value-slot)
 
 (defstruct command-spec
   :name string
@@ -22,7 +22,11 @@
   :options (vec option-spec)
   :subcommands (vec command-spec)
   :topics (vec topic)
-  :sections (vec help-section))
+  :sections (vec help-section)
+  :one-of-groups (vec one-of-group))
+
+(defstruct one-of-group
+  :longs (vec string))
 
 (defstruct topic
   :name string

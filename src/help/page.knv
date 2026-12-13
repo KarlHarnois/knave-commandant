@@ -7,8 +7,8 @@
                    sections-rows)
 
 (use help/prose details-section examples-section)
-(use help/terms arg-term required-option-term)
-(use spec/shapes command-spec option-required?)
+(use help/terms arg-term one-of-term required-option-term)
+(use spec/shapes command-spec find-long option-required?)
 
 (export spec->help spec->usage)
 
@@ -39,6 +39,7 @@
   (let (parts (vec (clone (:name spec))
                    (str options-mark)))
     (push-required-options! (mut parts) spec)
+    (push-one-of-groups! (mut parts) spec)
     (for-each (iter (:args spec))
       (fn (arg) (push! parts (arg-term arg))))
     (when (not (empty? (:subcommands spec)))
@@ -48,6 +49,19 @@
 (defn push-required-options! (parts spec)
   (for-each (iter (required-option-terms spec))
     (fn (term) (push! parts (clone term)))))
+
+(defn push-one-of-groups! (parts spec)
+  (for-each (iter (:one-of-groups spec))
+    (fn (group)
+      (push! parts (one-of-term (one-of-options spec group))))))
+
+(defn one-of-options (spec group)
+  (let (options (vec))
+    (for-each (iter (:longs group))
+      (fn (long)
+        (push-some! (mut options)
+                    (map-some (find-long spec (as-str long)) clone))))
+    options))
 
 (defn required-option-terms (spec)
   (collect (map (filter (iter (:options spec))

@@ -14,3 +14,17 @@
 
 (deftest a-group-without-a-topics-list-has-no-topics
   (assert (empty? (:topics (tally-spec)))))
+
+(defcommand tally-add "Adds to the tally."
+  (:one switch)
+  (:two switch)
+  (:three switch)
+  (:four switch)
+  (one-of one two)
+  (one-of three four))
+
+(export matches->tally-add)
+
+(deftest every-list-of-a-name-is-found
+  (assert (= (len (:one-of-groups (tally-add-spec)))
+             2)))

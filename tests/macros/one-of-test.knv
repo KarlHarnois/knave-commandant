@@ -1,0 +1,47 @@
+(use lib ->env ->one-of-group defcommand parse-args-from
+         spec->usage)
+
+(export matches->entry-add)
+
+(defcommand entry-add "Adds an entry."
+  (id string :about "The entry")
+  (:text string :about "The text")
+  (:file string
+         :value-name path
+         :about "A file with the text")
+  (:title string :about "A title")
+  (:link string :about "A link")
+  (one-of text file)
+  (one-of :title :link))
+
+(defn entry-after (texts)
+  (parse-args-from entry-add
+                   (->env :vars (vec))
+                   (collect (map (iter texts)
+                              (fn (text) (str (deref text)))))))
+
+(deftest each-one-of-list-becomes-a-one-of-group
+  (assert (= (:one-of-groups (entry-add-spec))
+             (vec (->one-of-group :longs (vec (str "text") (str "file")))
+                  (->one-of-group :longs (vec (str "title") (str "link")))))))
+
+(deftest a-one-of-list-is-not-a-parameter
+  (assert (= (len (:args (entry-add-spec))) 1))
+  (assert (= (len (:options (entry-add-spec))) 4)))
+
+(deftest the-usage-shows-each-group-as-a-required-choice
+  (assert (= (spec->usage (ref (entry-add-spec)))
+             "entry-add [OPTIONS] (--text <TEXT> | --file <PATH>) (--title <TITLE> | --link <LINK>) <ID>")))
+
+(deftest one-option-of-each-group-parses
+  (assert (= (entry-after (vec "7" "--file" "a.md" "--link" "x"))
+             (ok (->entry-add :id (str "7")
+                              :text none
+                              :file (some (str "a.md"))
+                              :title none
+                              :link (some (str "x")))))))
+
+(deftest a-missing-one-of-exits-with-code-2
+  (assert (= (map-err (entry-after (vec "7" "--link" "x"))
+               (fn (stop) (:code stop)))
+             (err 2))))

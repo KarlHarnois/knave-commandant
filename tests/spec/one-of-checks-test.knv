@@ -1,0 +1,32 @@
+(use spec/one-of-checks check-one-of-groups)
+(use spec/shapes ->one-of-group)
+(use spec/spec-error spec-error)
+(use support/fixture report-spec spec-with-token words)
+
+(defn report-choosing (longs)
+  (assoc (report-spec)
+         :one-of-groups (vec (->one-of-group :longs (words longs)))))
+
+(deftest a-group-of-two-options-passes
+  (assert (ok? (check-one-of-groups (ref (report-spec))))))
+
+(deftest a-group-needs-two-options
+  (assert (= (unwrap-err (check-one-of-groups (ref (report-choosing (vec "text")))))
+             (spec-error/small-one-of-group (words (vec "text"))))))
+
+(deftest a-group-names-only-options-of-the-command
+  (assert (= (unwrap-err (check-one-of-groups (ref (report-choosing (vec "text"
+                                                                         "body")))))
+             (spec-error/unknown-one-of-option (str "body")))))
+
+(deftest a-required-option-cannot-be-in-a-group
+  (let (spec (spec-with-token))
+    (push! (:options spec)
+           (clone (at (:options (report-spec)) 0)))
+    (assert (= (unwrap-err (check-one-of-groups
+                             (ref (assoc spec
+                                         :one-of-groups (vec (->one-of-group
+                                                               :longs (words (vec
+                                                                               "text"
+                                                                               "token"))))))))
+               (spec-error/required-one-of-option (str "token"))))))

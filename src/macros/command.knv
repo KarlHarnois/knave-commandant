@@ -10,6 +10,7 @@
                         named only parameters-of settings-of
                         specs version-form)
 
+(use macros/one-of one-of-groups-form)
 (use macros/parameters/fields matches-name)
 (use values/matches matches)
 (use command-line parse-line-into)
@@ -27,7 +28,8 @@
   of type `name` needs `:parse`, or `name` is a `defchoice` of another module
   and those two functions are not imported. `:details \"text\"` adds a longer
   description to the command's own help page, and `(examples \"line\" ...)`
-  adds example command lines to it."
+  adds example command lines to it. `(one-of text file)` says that exactly
+  one of the options `--text` and `--file` must be given."
   (let-parts name parts (parameters-of parts)))
 
 (defmacro parse-args (name spec ...)
@@ -77,7 +79,8 @@
                     :options (vec (splice (specs (only parameters false))))
                     :subcommands (vec)
                     :topics (vec)
-                    :sections (vec)))
+                    :sections (vec)
+                    :one-of-groups (unquote (one-of-groups-form parts))))
                 (type (unquote (named name "matches->" ""))
                   (fn ((ref matches))
                     (result (unquote name) cli-error)))

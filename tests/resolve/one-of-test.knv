@@ -1,0 +1,20 @@
+(use errors/cli-error ->option-conflict cli-error)
+(use resolve/one-of check-one-of-given)
+(use support/fixture report-spec scanned-texts)
+
+(defn one-of-after (texts)
+  (let (spec (report-spec))
+    (check-one-of-given (ref spec)
+                        (ref (:occurrences (scanned-texts spec texts))))))
+
+(deftest one-option-of-the-group-passes
+  (assert (ok? (one-of-after (vec "7" "--text" "Done")))))
+
+(deftest no-option-of-the-group-is-a-missing-one-of
+  (assert (= (unwrap-err (one-of-after (vec "7" "-q")))
+             (cli-error/missing-one-of (vec (str "--text") (str "--file"))))))
+
+(deftest two-options-of-the-group-conflict-in-the-order-written
+  (assert (= (unwrap-err (one-of-after (vec "7" "--file=a.md" "--text" "Done")))
+             (cli-error/conflicting-options (->option-conflict :written (str "--file")
+                                                               :other (str "--text"))))))

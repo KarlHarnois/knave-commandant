@@ -1,0 +1,20 @@
+(module
+  "Reads a one-of group, the options of which a command line gives exactly one: whether it holds an option, and the flags that name its options.")
+
+(use spec/shapes long-flag one-of-group)
+
+(export group-flags in-group?)
+
+(type in-group?
+  (fn ((ref one-of-group) (ref str)) bool))
+
+(defn in-group? (group long)
+  (any? (iter (:longs group))
+    (fn (member) (= (as-str member) long))))
+
+(type group-flags
+  (fn ((ref one-of-group)) (vec string)))
+
+(defn group-flags (group)
+  (collect (map (iter (:longs group))
+             (fn (long) (long-flag (as-str long))))))

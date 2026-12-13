@@ -68,6 +68,18 @@ A command takes arguments and options:
      (println "Serving on port " (:port options)))))
 ```
 
+`(one-of text file)` says that a command line must give exactly one of the options `--text` and `--file`:
+
+```clj
+(defcommand report-add "Adds a report."
+  (id string :about "The item to report on")
+  (:text string :about "The text of the report")
+  (:file string :value-name path :about "Reads the text from a file")
+  (one-of text file))
+```
+
+The usage line shows the group as a required choice, `report-add [OPTIONS] (--text <TEXT> | --file <PATH>) <ID>`. Giving neither option, or both, is a usage error. An option in a group cannot also take `:required`.
+
 A group can carry help topics, for text that belongs to no single command. Each topic is a name, a one-line summary and a body:
 
 ```clj
