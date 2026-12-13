@@ -21,6 +21,7 @@
                          subcommand-specs)
 
 (use macros/named-lists list-named?)
+(use macros/one-of one-of-name)
 (use macros/topics topics-form)
 
 (export defcli)
@@ -30,7 +31,8 @@
   `defcommand` or another `defcli`. Its options are global: every command
   takes them, before or after the command's name. `(topics (name \"summary\"
   \"body\") ...)` adds help topics, which `help name` prints."
-  (cli-forms name parts
+  (cli-forms name
+             (reject-one-of parts)
              (options-of parts)
              (commands-of name parts)))
 
@@ -84,6 +86,16 @@
                     (cond
                       (splice (command-clauses name commands))
                       (else (err cli-error/missing-command)))))))))
+
+(def reject-one-of
+  (fn (parts)
+    (cond
+      ((empty? parts) parts)
+      ((list-named? (first parts) one-of-name)
+       (fail "`one-of` belongs on a `defcommand`, not on a `defcli`"
+         (first parts)
+         "put the group on the command whose options it names"))
+      (else (prepend (first parts) (reject-one-of (rest parts)))))))
 
 (def options-of
   (fn (parts)
