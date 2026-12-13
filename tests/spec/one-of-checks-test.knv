@@ -84,3 +84,8 @@
                                                              :longs (words (vec "verbose"
                                                                                 "verbose"))))))))
              (spec-error/one-of-on-group (str "site")))))
+
+(deftest a-group-cannot-name-one-option-twice
+  (assert (= (unwrap-err (check-one-of-groups (ref (report-choosing (vec "text"
+                                                                         "text")))))
+             (spec-error/repeated-one-of-option (str "text")))))

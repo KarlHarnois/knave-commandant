@@ -23,7 +23,8 @@
   (unknown-one-of-option string)
   (required-one-of-option string)
   (filled-one-of-option string)
-  (one-of-on-group string))
+  (one-of-on-group string)
+  (repeated-one-of-option string))
 
 (defn spec-error->message (failure)
   (match failure
@@ -60,6 +61,8 @@
     ((unknown-one-of-option name)
      (str "a one-of group names `--" name
           "`, which is not an option"))
+    ((repeated-one-of-option name)
+     (str "a one-of group names `--" name "` twice"))
     ((one-of-on-group name)
      (str "command `" name
           "` has subcommands, so its one-of groups would never be checked"))

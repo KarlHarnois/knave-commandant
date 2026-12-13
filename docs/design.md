@@ -237,16 +237,18 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     and two is the same `conflicting-options` error as a conflict, with
     the options in the order written. Like a conflict, it counts the
     flags written on the command line, not environment variables or
-    defaults, and a switch whose last flag is `--no-x` is not given. The usage line shows each group after the required
-    options and before the arguments, as
-    `(--text <TEXT> | --file <PATH>)`, so it keeps the order the usage
-    line already had. A group of fewer than two options, a name that is
-    not an option, a `:required` option in a group, and an option that
-    gets a value without its flag (a default, an env var or a switch
-    that starts on) are spec mistakes, as is a group on a command with
-    subcommands, where no command line is checked against it. The last would hand the program
-    a second value from a group that promises one. A group lives on the command and not on each option, so
-    one list names it once and the macro needs no cross-references.
+    defaults, and a switch whose last flag is `--no-x` is not given.
+    The usage line shows each group after the required options and
+    before the arguments, as `(--text <TEXT> | --file <PATH>)`, so it
+    keeps the order the usage line already had. These are spec
+    mistakes: a group of fewer than two options, a name that is not an
+    option or that the group repeats, a `:required` option in a group,
+    an option that gets a value without its flag (a default, an env var
+    or a switch that starts on), which would hand the program a second
+    value from a group that promises one, and a group on a command
+    with subcommands, where no command line is checked against it. A
+    group lives on the command and not on each option, so one list
+    names it once and the macro needs no cross-references.
 
 ## 6. Limits from the compiler
 
