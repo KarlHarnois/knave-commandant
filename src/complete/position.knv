@@ -4,6 +4,7 @@
 (use scan/hits find-hit hit)
 (use scan/items flag item token->items)
 (use scan/tokens words->tokens)
+(use spec/builtins help-command)
 (use spec/commands find-subcommand subcommands?)
 (use spec/shapes command-spec option-spec takes-value?)
 
@@ -18,7 +19,8 @@
 (defenum expectation
   anything
   (value-of option-spec)
-  args-only)
+  args-only
+  help-subject)
 
 (defn position-after (spec preceding)
   (reduce (iter preceding) (start spec) after-word))
@@ -34,7 +36,8 @@
     (anything (after-open-word position word))
     ((value-of _)
      (assoc position :expecting expectation/anything))
-    (args-only (arg-filled position))))
+    (args-only (arg-filled position))
+    (help-subject (after-open-word position word))))
 
 (type after-open-word
   (fn (position (ref string)) position))
@@ -90,9 +93,12 @@
   (fn (position (ref string)) position))
 
 (defn after-plain-word (position text)
-  (if (subcommands? (ref (:scope position)))
-    (entered position text)
-    (arg-filled position)))
+  (cond
+    ((not (subcommands? (ref (:scope position))))
+     (arg-filled position))
+    ((= (as-str text) help-command)
+     (assoc position :expecting expectation/help-subject))
+    (else (entered position text))))
 
 (type entered
   (fn (position (ref string)) position))

@@ -1,8 +1,8 @@
 (use help/page spec->help spec->usage)
 (use spec/shapes ->option-spec value-kind)
 
-(use support/fixture serve-spec site-spec spec-requiring
-                     spec-with-token)
+(use support/fixture page-spec serve-spec site-spec
+                     spec-requiring spec-with-token)
 
 (def serve-help
   (str "Serves a folder over HTTP.\n" "\n"
@@ -82,3 +82,15 @@
 (deftest a-page-without-details-or-examples-has-neither-section
   (assert (not (contains? (spec->help (ref (serve-spec)) 60)
                           "Examples:"))))
+
+(deftest a-group-lists-its-topics-after-its-commands
+  (assert (= (spec->help (ref (page-spec)) 80)
+             (str
+               "Manages the pages.\n\n"
+               "Usage: page [OPTIONS] <COMMAND>\n\n"
+               "Commands:\n" "  add         Adds a page.\n"
+               "  list        Lists the pages.\n"
+               "  help        Print the help of a command\n\n"
+               "Topics:\n"
+               "  layout      How pages are laid out\n\n"
+               "Options:\n" "  -h, --help  Print help"))))

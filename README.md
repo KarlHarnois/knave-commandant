@@ -68,6 +68,17 @@ A command takes arguments and options:
      (println "Serving on port " (:port options)))))
 ```
 
+A group can carry help topics, for text that belongs to no single command. Each topic is a name, a one-line summary and a body:
+
+```clj
+(defcli site "Builds and serves a site."
+  (commands build serve)
+  (topics (layout "How the site folder is laid out"
+                  "Each page is a folder under `pages/`.")))
+```
+
+The group's help lists the topics under `Topics:`, and `site help layout` prints the body. A topic cannot share its name with a command or with `help`.
+
 Each program completes its own command line in bash:
 
 ```sh

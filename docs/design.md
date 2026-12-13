@@ -15,6 +15,7 @@ everything in the "default" column without the author writing anything.
 | Area | Convention | Library behaviour |
 | --- | --- | --- |
 | Help | `-h` and `--help` on every command and subcommand, plus `prog help <sub>` | default, cannot be turned off |
+| Help topics | `prog help <topic>` prints a page that belongs to no single command, as `git help <guide>` does | `(topics ...)` on a group |
 | Help output | goes to stdout, exits 0, shows description, usage, arguments, options, subcommands, and each default and env var | default |
 | Version | `-V` and `--version` at the root only | default when the app declares a version |
 | Long options | kebab-case, `--name value` and `--name=value` | default |
@@ -206,6 +207,16 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     `(parse-args-from name env words)` is the pure one, for
     tests and for a program that prints its own way. "Run" was wrong
     for the first: the library parses, and the program runs.
+19. **A group can hold help topics.** A topic is a name, a one-line
+    summary and a body, in the spec's `:topics`. The group's help lists
+    them under `Topics:` in the same columns as its commands, and
+    `help <topic>` prints the body on stdout with exit 0, as an
+    `early-exit` whose reason is `topic` with the path. `help <word>`
+    tries the commands first, then the topics, so a topic named like a
+    command or like `help` is a spec mistake, as is a repeated topic
+    and a topic on a command without subcommands, where no `help`
+    command could show it. Completion offers the topics after `help`
+    only, since a topic is not a command.
 
 ## 6. Limits from the compiler
 

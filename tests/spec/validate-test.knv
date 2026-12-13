@@ -1,10 +1,10 @@
 (use spec/arg-order order-error)
 
-(use spec/shapes ->arg-spec ->option-spec presence
+(use spec/shapes ->arg-spec ->option-spec ->topic presence
                  repetition value-kind)
 
-(use support/fixture command-spec-named serve-spec site-spec
-                     spec-with-lists)
+(use support/fixture command-spec-named page-spec serve-spec
+                     site-spec spec-with-lists)
 
 (use spec/spec-error spec-error)
 (use spec/validate validate-spec)
@@ -97,3 +97,13 @@
                           :value value-kind/count))
     (assert (= (unwrap-err (validate-spec (ref spec)))
                (spec-error/unknown-conflict (str "nope"))))))
+
+(deftest a-topic-of-a-nested-group-is-checked
+  (let (page (page-spec))
+    (push! (:topics page)
+           (->topic :name (str "add")
+                    :summary (str "")
+                    :body (str "")))
+    (assert (= (unwrap-err (validate-spec
+                             (ref (assoc (site-spec) :subcommands (vec page)))))
+               (spec-error/topic-names-command (str "add"))))))

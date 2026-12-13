@@ -2,7 +2,10 @@
   "Writes a command's usage line and its help page, laid out in columns that fit a width.")
 
 (use help/columns layout layout-for rows->text)
-(use help/rows arg-rows command-rows help-row option-rows)
+
+(use help/rows arg-rows command-rows help-row option-rows
+               topic-rows)
+
 (use help/prose details-section examples-section)
 (use help/terms arg-term required-option-term)
 (use spec/shapes command-spec option-required?)
@@ -39,6 +42,8 @@
 (defn row-sections (spec)
   (vec (->row-section :title (str "Commands:")
                       :rows (command-rows spec))
+       (->row-section :title (str "Topics:")
+                      :rows (topic-rows spec))
        (->row-section :title (str "Arguments:")
                       :rows (arg-rows spec))
        (->row-section :title (str "Options:")

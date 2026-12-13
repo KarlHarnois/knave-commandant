@@ -17,3 +17,16 @@
   (assert (= (spec-error->message (spec-error/misordered-arg (order-error/second-repeated
                                                                (str "b"))))
              "argument <b> repeats, but only one argument can")))
+
+(deftest names-a-topic-that-no-help-can-show
+  (assert (= (spec-error->message (spec-error/topic-without-commands (str
+                                                                       "copy")))
+             "command `copy` has help topics but no commands, so `help` cannot show them")))
+
+(deftest names-a-topic-named-like-a-command
+  (assert (= (spec-error->message (spec-error/topic-names-command (str "add")))
+             "topic `add` has the name of a command")))
+
+(deftest names-a-repeated-topic
+  (assert (= (spec-error->message (spec-error/repeated-topic (str "layout")))
+             "two topics are named `layout`")))

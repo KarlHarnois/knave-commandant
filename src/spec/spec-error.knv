@@ -15,7 +15,10 @@
   (misordered-arg order-error)
   (unknown-conflict string)
   reserved-command
-  (repeated-command string))
+  (repeated-command string)
+  (topic-without-commands string)
+  (topic-names-command string)
+  (repeated-topic string))
 
 (defn spec-error->message (failure)
   (match failure
@@ -38,4 +41,11 @@
     (reserved-command (str "command `" help-command
                            "` is built in, so a spec cannot define it"))
     ((repeated-command name)
-     (str "two commands are named `" name "`"))))
+     (str "two commands are named `" name "`"))
+    ((topic-without-commands name)
+     (str "command `" name
+          "` has help topics but no commands, so `help` cannot show them"))
+    ((topic-names-command name)
+     (str "topic `" name "` has the name of a command"))
+    ((repeated-topic name)
+     (str "two topics are named `" name "`"))))

@@ -11,3 +11,6 @@
 (deftest the-commands-list-is-found-among-other-lists
   (assert (= (:name (at (:subcommands (tally-spec)) 0))
              "count")))
+
+(deftest a-group-without-a-topics-list-has-no-topics
+  (assert (empty? (:topics (tally-spec)))))

@@ -21,13 +21,15 @@
                          subcommand-specs)
 
 (use macros/named-lists list-named?)
+(use macros/topics topics-form)
 
 (export defcli)
 
 (defmacro defcli (name parts ...)
   "Defines a program whose first word picks one of its commands, each a
   `defcommand` or another `defcli`. Its options are global: every command
-  takes them, before or after the command's name."
+  takes them, before or after the command's name. `(topics (name \"summary\"
+  \"body\") ...)` adds help topics, which `help name` prints."
   (cli-forms name parts
              (options-of parts)
              (commands-of name parts)))
@@ -52,7 +54,8 @@
                     :version (unquote (version-form (settings-of parts)))
                     :args (vec)
                     :options (vec (splice (specs options)))
-                    :subcommands (vec (splice (subcommand-specs commands)))))
+                    :subcommands (vec (splice (subcommand-specs commands)))
+                    :topics (unquote (topics-form parts))))
                 (type (unquote (named name "matches->" ""))
                   (fn ((ref matches))
                     (result (unquote name) cli-error)))

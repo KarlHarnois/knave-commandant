@@ -160,3 +160,8 @@
   (assert (= (:reason (unwrap-err (site-into (vec "build") refused)))
              (usage-at (vec "build")
                        (cli-error/missing-arg (str "root"))))))
+
+(deftest help-for-a-topic-answers-with-its-body
+  (assert (= (site-stop (vec "page" "help" "layout"))
+             (answer (str "Each page is a folder.")
+                     (stop-reason/topic (vec (str "page") (str "layout")))))))

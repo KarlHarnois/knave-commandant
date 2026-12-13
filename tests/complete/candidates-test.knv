@@ -67,3 +67,11 @@
 (deftest a-dash-after-the-end-of-options-is-an-arg
   (assert (= (completing (serve-spec) (vec "--") "-")
              completion/paths)))
+
+(deftest help-offers-the-commands-and-topics-of-the-group
+  (assert (= (completing (site-spec) (vec "page" "help") "")
+             (offering (vec "add" "list" "layout")))))
+
+(deftest a-prefix-after-help-narrows-to-a-topic
+  (assert (= (completing (site-spec) (vec "page" "help") "la")
+             (offering (vec "layout")))))

@@ -6,17 +6,18 @@
 (use scan/tokens words->tokens)
 
 (use lib ->arg-spec ->command-spec ->env ->env-var
-         ->list-slot ->option-spec ->switch-slot
+         ->list-slot ->option-spec ->switch-slot ->topic
          ->value-slot presence repetition switch-state
          value-kind)
 
 (use parse outcome parse)
 
 (export arg-named command-spec-named env-with no-env
-        no-words parse-texts parse-with repeated-arg
-        scanned-texts serve-spec site-spec spec-choosing
-        spec-requiring spec-with-args spec-with-choices
-        spec-with-lists spec-with-token usage-error words)
+        no-words page-spec parse-texts parse-with
+        repeated-arg scanned-texts serve-spec site-spec
+        spec-choosing spec-requiring spec-with-args
+        spec-with-choices spec-with-lists spec-with-token
+        usage-error words)
 
 (defn parse-texts (texts)
   (parse-with (serve-spec) (no-env) texts))
@@ -81,7 +82,8 @@
                               :value (value-kind/many (->list-slot
                                                         :placeholder (str "tag")
                                                         :delimiter none))))
-    :subcommands (vec)))
+    :subcommands (vec)
+    :topics (vec)))
 
 (defn spec-requiring (name)
   (->command-spec :name (str "copy")
@@ -96,7 +98,8 @@
                                          :about (str "The file to copy")
                                          :presence presence/required))
                   :options (vec)
-                  :subcommands (vec)))
+                  :subcommands (vec)
+                  :topics (vec)))
 
 (defn no-env () (->env :vars (vec)))
 
@@ -129,7 +132,8 @@
                                            :choices (collect (map (iter choices)
                                                                (fn (choice)
                                                                  (str (deref choice)))))))))
-    :subcommands (vec)))
+    :subcommands (vec)
+    :topics (vec)))
 
 (defn scanned-texts (spec texts)
   (unwrap (finished-scan-of (unwrap-ok (scan-tokens (ref spec)
@@ -151,7 +155,8 @@
                                                :short (some (char "v"))
                                                :about (str "Logs more")
                                                :value value-kind/count))
-                  :subcommands (vec (build-spec) (page-spec))))
+                  :subcommands (vec (build-spec) (page-spec))
+                  :topics (vec)))
 
 (defn command-spec-named (name about)
   (->command-spec :name (str name)
@@ -161,7 +166,8 @@
                   :version none
                   :args (vec)
                   :options (vec)
-                  :subcommands (vec)))
+                  :subcommands (vec)
+                  :topics (vec)))
 
 (defn build-spec ()
   (->command-spec
@@ -186,7 +192,8 @@
                                             :presence presence/optional
                                             :env (vec)
                                             :choices (vec)))))
-    :subcommands (vec)))
+    :subcommands (vec)
+    :topics (vec)))
 
 (defn page-spec ()
   (->command-spec :name (str "page")
@@ -198,7 +205,10 @@
                   :options (vec)
                   :subcommands (vec (command-spec-named "add" "Adds a page.")
                                     (command-spec-named "list"
-                                                        "Lists the pages."))))
+                                                        "Lists the pages."))
+                  :topics (vec (->topic :name (str "layout")
+                                        :summary (str "How pages are laid out")
+                                        :body (str "Each page is a folder.")))))
 
 (defn finished-scan-of (end)
   (match end
@@ -223,7 +233,8 @@
                                              :presence presence/required
                                              :env (vec (str "DEPLOY_TOKEN"))
                                              :choices (vec)))))
-                  :subcommands (vec)))
+                  :subcommands (vec)
+                  :topics (vec)))
 
 (defn arg-named (name presence)
   (->arg-spec :name (str name)
@@ -249,7 +260,8 @@
                   :version none
                   :args args
                   :options (vec)
-                  :subcommands (vec)))
+                  :subcommands (vec)
+                  :topics (vec)))
 
 (defn spec-with-lists ()
   (->command-spec
@@ -269,7 +281,8 @@
                                                                               ",")))))
                   (text-option "description" (vec (str "description-file")))
                   (text-option "description-file" (vec)))
-    :subcommands (vec)))
+    :subcommands (vec)
+    :topics (vec)))
 
 (defn text-option (long conflicts)
   (->option-spec :conflicts-with conflicts

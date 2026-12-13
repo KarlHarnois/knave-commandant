@@ -1,0 +1,32 @@
+(module
+  "Finds the help topics of a group, which `help <topic>` prints.")
+
+(use spec/shapes command-spec topic)
+
+(export find-topic topic-names)
+
+(type topic-names
+  (fn ((ref command-spec)) (vec string)))
+
+(defn topic-names (spec)
+  (collect (map (iter (:topics spec))
+             (fn (found) (clone (:name found))))))
+
+(type find-topic
+  (fn ((ref command-spec) (ref (vec string)))
+    (option topic)))
+
+(defn find-topic (spec names)
+  (if (= (len names) 1)
+    (named-topic spec (as-str (at names 0)))
+    none))
+
+(type named-topic
+  (fn ((ref command-spec) (ref str))
+    (option topic)))
+
+(defn named-topic (spec name)
+  (map-some (find (iter (:topics spec))
+              (fn (found)
+                (= (as-str (:name found)) name)))
+            clone))

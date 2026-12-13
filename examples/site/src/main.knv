@@ -50,6 +50,8 @@
 (defcli site "Builds and serves a static site."
   :version "1.4.0"
   (:verbose count :short v :about "Logs more with each -v")
-  (commands build serve deploy page))
+  (commands build serve deploy page)
+  (topics (layout "How the site folder is laid out"
+                  "Each page is a folder under `pages/`, and its text is `index.md`.")))
 
 (defn main () (prn (parse-args site)))

@@ -33,6 +33,7 @@
 
 (defenum stop-reason
   (help (vec string))
+  (topic (vec string))
   (version string)
   completion
   (usage usage-failure)
@@ -76,6 +77,9 @@
     ((outcome/help path)
      (err (answer (help-at spec (ref path) env)
                   (stop-reason/help path))))
+    ((outcome/topic reply)
+     (err (answer (clone (:body reply))
+                  (stop-reason/topic (clone (:path reply))))))
     ((outcome/version text)
      (err (answer (str (:name spec) " " text)
                   (stop-reason/version text))))
