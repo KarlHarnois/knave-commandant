@@ -79,3 +79,7 @@
 (deftest nothing-follows-a-topic-after-help
   (assert (= (completing (site-spec) (vec "page" "help" "layout") "")
              (offering (the (vec (ref str)) (vec))))))
+
+(deftest a-flag-after-help-keeps-the-help-subject-open
+  (assert (= (completing (site-spec) (vec "help" "-v" "page") "")
+             (offering (vec "add" "list" "layout")))))

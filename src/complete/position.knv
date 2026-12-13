@@ -3,7 +3,7 @@
 
 (use scan/hits find-hit hit)
 (use scan/items flag item token->items)
-(use scan/tokens words->tokens)
+(use scan/tokens short-prefix words->tokens)
 (use spec/builtins help-command)
 (use spec/commands find-subcommand subcommands?)
 (use spec/shapes command-spec option-spec takes-value?)
@@ -45,6 +45,14 @@
   (fn (position (ref string)) position))
 
 (defn after-help-subject (position word)
+  (if (starts-with? (as-str word) short-prefix)
+    position
+    (help-subject-entered position word)))
+
+(type help-subject-entered
+  (fn (position (ref string)) position))
+
+(defn help-subject-entered (position word)
   (match (find-subcommand (ref (:scope position))
                           (as-str word))
     ((some subcommand) (assoc position :scope subcommand))
