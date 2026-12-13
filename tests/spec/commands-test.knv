@@ -1,6 +1,8 @@
 (use spec/commands descended find-subcommand spec-at
-                   subcommand-names subcommands?)
+                   subcommand-names subcommands?
+                   with-help-section)
 
+(use spec/sections ->help-section section-body)
 (use support/fixture serve-spec site-spec)
 
 (defn names (texts)
@@ -52,3 +54,42 @@
                                                (at (:subcommands site) 0)))
                           0))
                "port"))))
+
+(defn notes-section ()
+  (->help-section :title (str "Notes")
+                  :body (section-body/prose (str "Read the notes."))))
+
+(defn sections-at (spec path)
+  (match (spec-at (ref spec) (ref (names path)))
+    ((some found) (clone (:sections found)))
+    (none (vec))))
+
+(deftest an-empty-path-adds-the-section-to-the-root
+  (assert (= (map-some (with-help-section (site-spec)
+                                          (ref (names (the (vec (ref str))
+                                                           (vec))))
+                                          (notes-section))
+                       (fn (spec) (clone (:sections spec))))
+             (some (vec (notes-section))))))
+
+(deftest a-path-adds-the-section-to-the-command-it-names
+  (assert (= (map-some (with-help-section (site-spec)
+                                          (ref (names (vec "page" "add")))
+                                          (notes-section))
+                       (fn (spec)
+                         (sections-at spec (vec "page" "add"))))
+             (some (vec (notes-section))))))
+
+(deftest a-path-leaves-the-other-commands-alone
+  (assert (= (map-some (with-help-section (site-spec)
+                                          (ref (names (vec "page" "add")))
+                                          (notes-section))
+                       (fn (spec)
+                         (sections-at spec (vec "page" "list"))))
+             (some (vec)))))
+
+(deftest a-path-that-names-no-command-adds-nothing
+  (assert (= (with-help-section (site-spec)
+                                (ref (names (vec "page" "bogus")))
+                                (notes-section))
+             none)))

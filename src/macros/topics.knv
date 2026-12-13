@@ -1,0 +1,47 @@
+(module
+  "Reads the `(topics ...)` list of a `defcli` and writes the spec of each help topic.")
+
+(use code bool-not empty? fail first list list? nth prepend
+          rest string? symbol-name symbol?)
+
+(use macros/named-lists named-list-items)
+(use spec/shapes ->topic)
+
+(export topics-form)
+
+(def topics-form
+  (fn (parts)
+    (template (vec (splice (topic-specs (named-list-items parts "topics")))))))
+
+(def topic-specs
+  (fn (entries)
+    (if (empty? entries)
+      (list)
+      (prepend (topic-spec (checked-topic (first entries)))
+               (topic-specs (rest entries))))))
+
+(def topic-spec
+  (fn (entry)
+    (template (->topic :name (str (unquote (symbol-name (first entry))))
+                       :summary (str (unquote (nth entry 1)))
+                       :body (str (unquote (nth entry 2)))))))
+
+(def checked-topic
+  (fn (entry)
+    (if (topic-shaped? entry)
+      entry
+      (fail "a topic is a name, a summary and a body"
+        entry
+        "write it as `(name \"summary\" \"body\")`"))))
+
+(def topic-shaped?
+  (fn (entry)
+    (cond
+      ((bool-not (list? entry)) false)
+      ((empty? entry) false)
+      ((bool-not (symbol? (first entry))) false)
+      ((empty? (rest entry)) false)
+      ((bool-not (string? (nth entry 1))) false)
+      ((empty? (rest (rest entry))) false)
+      ((bool-not (string? (nth entry 2))) false)
+      (else (empty? (rest (rest (rest entry))))))))

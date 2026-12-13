@@ -2,7 +2,7 @@
   "Defines `defcommand`, which turns one declaration into a typed struct, its spec, its parse and its run.")
 
 (use prelude/macros header-shape)
-(use code empty? symbol-name)
+(use code empty? fail first rest symbol-name)
 (use errors/cli-error cli-error)
 
 (use macros/declaration about-of bindings constructor-fields
@@ -10,6 +10,8 @@
                         named only parameters-of settings-of
                         specs version-form)
 
+(use macros/named-lists without-list)
+(use macros/one-of one-of-groups-form)
 (use macros/parameters/fields matches-name)
 (use values/matches matches)
 (use command-line parse-line-into)
@@ -27,30 +29,50 @@
   of type `name` needs `:parse`, or `name` is a `defchoice` of another module
   and those two functions are not imported. `:details \"text\"` adds a longer
   description to the command's own help page, and `(examples \"line\" ...)`
-  adds example command lines to it."
-  (let-parts name parts (parameters-of parts)))
+  adds example command lines to it. `(one-of text file)` says that exactly
+  one of the options `--text` and `--file` must be given."
+  (let-parts name (reject-topics parts) (parameters-of parts)))
 
-(defmacro parse-args (name)
+(defmacro parse-args (name spec ...)
   "Parses the process's command line with the command `name`, defined by
   `defcommand` or `defcli`, and returns its typed struct. It answers help and
-  version, and exits with code 2 on a usage error."
-  (template (run-with (ref ((unquote (named name "" "-spec"))))
+  version, and exits with code 2 on a usage error. A second argument gives the
+  spec to parse with, such as `(name-spec)` with a help section added, in
+  place of `(name-spec)` itself."
+  (template (run-with (ref (unquote (spec-form name spec)))
                       (unquote (named name "matches->" "")))))
 
-(defmacro parse-args-from (name env words)
+(defmacro parse-args-from (name env words spec ...)
   "Parses `words` with the command `name`, defined by `defcommand` or
   `defcli`, and returns `(ok value)` with its typed struct. Anything else
   comes back as `(err early-exit)`, which holds the text, the stream and the
   exit code: help, a version, a completion reply, a usage error (code 2) or a
   mistake in the spec (code 70). Its `:reason` says which one, as data.
   `(exit-early early-exit)` prints it and exits. `parse-args-from` itself reads
-  nothing from the process and never exits."
-  (template (parse-line-into (ref ((unquote (named name "" "-spec"))))
+  nothing from the process and never exits. A fourth argument gives the spec
+  to parse with, as for `parse-args`."
+  (template (parse-line-into (ref (unquote (spec-form name spec)))
                              (ref (unquote env))
                              (ref (unquote words))
                              (unquote (named name "matches->" "")))))
 
+(def spec-form
+  (fn (name given)
+    (cond
+      ((empty? given)
+       (template ((unquote (named name "" "-spec")))))
+      ((empty? (rest given)) (first given))
+      (else (fail "only one spec can follow the command"
+              (first (rest given))
+              "add each help section to the spec first, as with `with-help-section`")))))
+
 (header-shape (defcommand name docstring))
+
+(def reject-topics
+  (fn (parts)
+    (without-list parts "topics"
+                  "`topics` belongs on a `defcli`, not on a `defcommand`"
+                  "only a group has a `help` command to show a topic")))
 
 (def let-parts
   (fn (name parts parameters)
@@ -66,7 +88,10 @@
                     :version (unquote (version-form (settings-of parts)))
                     :args (vec (splice (specs (only parameters true))))
                     :options (vec (splice (specs (only parameters false))))
-                    :subcommands (vec)))
+                    :subcommands (vec)
+                    :topics (vec)
+                    :sections (vec)
+                    :one-of-groups (unquote (one-of-groups-form parts))))
                 (type (unquote (named name "matches->" ""))
                   (fn ((ref matches))
                     (result (unquote name) cli-error)))

@@ -17,3 +17,43 @@
   (assert (= (spec-error->message (spec-error/misordered-arg (order-error/second-repeated
                                                                (str "b"))))
              "argument <b> repeats, but only one argument can")))
+
+(deftest names-a-topic-that-no-help-can-show
+  (assert (= (spec-error->message (spec-error/topic-without-commands (str
+                                                                       "copy")))
+             "command `copy` has help topics but no commands, so `help` cannot show them")))
+
+(deftest names-a-topic-named-like-a-command
+  (assert (= (spec-error->message (spec-error/topic-names-command (str "add")))
+             "topic `add` has the name of a command")))
+
+(deftest names-a-repeated-topic
+  (assert (= (spec-error->message (spec-error/repeated-topic (str "layout")))
+             "two topics are named `layout`")))
+
+(deftest names-a-one-of-group-too-small
+  (assert (= (spec-error->message (spec-error/small-one-of-group (vec (str "text"))))
+             "a one-of group needs two options or more, but has 1")))
+
+(deftest names-a-one-of-option-that-does-not-exist
+  (assert (= (spec-error->message (spec-error/unknown-one-of-option (str
+                                                                      "body")))
+             "a one-of group names `--body`, which is not an option")))
+
+(deftest names-a-required-option-in-a-one-of-group
+  (assert (= (spec-error->message (spec-error/required-one-of-option (str "token")))
+             "option `--token` is required, so it cannot be one of a group")))
+
+(deftest names-a-one-of-option-filled-without-its-flag
+  (assert (= (spec-error->message (spec-error/filled-one-of-option (str
+                                                                     "text")))
+             "option `--text` takes a value without its flag, from a default or an env var, so it cannot be one of a group")))
+
+(deftest names-a-one-of-group-on-a-group
+  (assert (= (spec-error->message (spec-error/one-of-on-group (str "site")))
+             "command `site` has subcommands, so its one-of groups would never be checked")))
+
+(deftest names-an-option-a-one-of-group-repeats
+  (assert (= (spec-error->message (spec-error/repeated-one-of-option (str
+                                                                       "text")))
+             "a one-of group names `--text` twice")))

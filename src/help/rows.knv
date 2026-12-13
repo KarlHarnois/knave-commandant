@@ -1,7 +1,7 @@
 (module
   "Describes each argument and option of a command as one row of its help page.")
 
-(use spec/shapes command-spec presence value-kind)
+(use spec/shapes command-spec presence topic value-kind)
 (use help/placeholders choices-listed?)
 (use help/terms arg-term option-term)
 
@@ -9,7 +9,7 @@
                    help-command-about)
 
 (export ->help-row arg-rows command-rows help-row
-        option-rows)
+        option-rows topic-rows)
 
 (defstruct help-row
   :term string
@@ -43,6 +43,16 @@
 (defn command-row (subcommand)
   (->help-row :term (clone (:name subcommand))
               :description (clone (:about subcommand))))
+
+(defn topic-rows (spec)
+  (collect (map (iter (:topics spec)) topic-row)))
+
+(type topic-row
+  (fn ((ref topic)) help-row))
+
+(defn topic-row (found)
+  (->help-row :term (clone (:name found))
+              :description (clone (:summary found))))
 
 (defn arg-row (arg)
   (->help-row :term (arg-term arg)

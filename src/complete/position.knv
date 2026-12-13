@@ -3,7 +3,8 @@
 
 (use scan/hits find-hit hit)
 (use scan/items flag item token->items)
-(use scan/tokens words->tokens)
+(use scan/tokens short-prefix words->tokens)
+(use spec/builtins help-command)
 (use spec/commands find-subcommand subcommands?)
 (use spec/shapes command-spec option-spec takes-value?)
 
@@ -13,12 +14,14 @@
   :scope command-spec
   :expecting expectation
   :args-filled int
-  :given (vec string))
+  :given (vec string)
+  :switched-off (vec string))
 
 (defenum expectation
   anything
   (value-of option-spec)
-  args-only)
+  args-only
+  help-subject)
 
 (defn position-after (spec preceding)
   (reduce (iter preceding) (start spec) after-word))
@@ -27,14 +30,33 @@
   (->position :scope (clone spec)
               :expecting expectation/anything
               :args-filled 0
-              :given (vec)))
+              :given (vec)
+              :switched-off (vec)))
 
 (defn after-word (position word)
   (match (:expecting position)
     (anything (after-open-word position word))
     ((value-of _)
      (assoc position :expecting expectation/anything))
-    (args-only (arg-filled position))))
+    (args-only (arg-filled position))
+    (help-subject (after-help-subject position word))))
+
+(type after-help-subject
+  (fn (position (ref string)) position))
+
+(defn after-help-subject (position word)
+  (if (starts-with? (as-str word) short-prefix)
+    position
+    (help-subject-entered position word)))
+
+(type help-subject-entered
+  (fn (position (ref string)) position))
+
+(defn help-subject-entered (position word)
+  (match (find-subcommand (ref (:scope position))
+                          (as-str word))
+    ((some subcommand) (assoc position :scope subcommand))
+    (none (assoc position :expecting expectation/args-only))))
 
 (type after-open-word
   (fn (position (ref string)) position))
@@ -60,10 +82,25 @@
 
 (defn after-flag (position flag)
   (match (find-hit (ref (:scope position)) flag)
-    ((some (hit/direct option)) (after-option position option))
+    ((some (hit/direct option))
+     (after-option (switched-on position (ref option)) option))
     ((some (hit/negation option))
-     (with-given position (ref option)))
+     (switched-off (with-given position (ref option))
+                   (ref option)))
     (none position)))
+
+(defn switched-off (position option)
+  (let (next (switched-on position option))
+    (push! (:switched-off next)
+           (clone (:long option)))
+    next))
+
+(defn switched-on (position option)
+  (let (still-off (collect (map (filter (iter (:switched-off position))
+                                  (fn (name)
+                                    (not= (deref name) (:long option))))
+                                clone)))
+    (assoc position :switched-off still-off)))
 
 (type after-assignment
   (fn (position (ref flag)) position))
@@ -90,9 +127,12 @@
   (fn (position (ref string)) position))
 
 (defn after-plain-word (position text)
-  (if (subcommands? (ref (:scope position)))
-    (entered position text)
-    (arg-filled position)))
+  (cond
+    ((not (subcommands? (ref (:scope position))))
+     (arg-filled position))
+    ((= (as-str text) help-command)
+     (assoc position :expecting expectation/help-subject))
+    (else (entered position text))))
 
 (type entered
   (fn (position (ref string)) position))

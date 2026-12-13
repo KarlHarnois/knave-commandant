@@ -1,7 +1,8 @@
-(use help/rows ->help-row arg-rows command-rows option-rows)
+(use help/rows ->help-row arg-rows command-rows option-rows
+               topic-rows)
 
-(use support/fixture serve-spec site-spec spec-choosing
-                     spec-requiring)
+(use support/fixture page-spec serve-spec site-spec
+                     spec-choosing spec-requiring)
 
 (defn option-row-at (index)
   (clone (at (option-rows (ref (serve-spec)))
@@ -66,3 +67,8 @@
 
 (deftest a-leaf-lists-no-commands
   (assert (empty? (command-rows (ref (serve-spec))))))
+
+(deftest a-topic-row-shows-its-name-and-summary
+  (assert (= (topic-rows (ref (page-spec)))
+             (vec (->help-row :term (str "layout")
+                              :description (str "How pages are laid out"))))))

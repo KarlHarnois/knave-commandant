@@ -1,0 +1,34 @@
+(module
+  "Checks the help topics of a spec: only a group has them, and each name is its own, apart from every command and from `help`.")
+
+(use spec/builtins help-command)
+(use spec/commands subcommand-names subcommands?)
+(use spec/shapes command-spec)
+(use spec/spec-error spec-error)
+(use spec/topics topic-names)
+(use spec/unique check-unique)
+
+(export check-topics)
+
+(type check-topics
+  (fn ((ref command-spec))
+    (result unit spec-error)))
+
+(defn check-topics (spec)
+  (let (names (topic-names spec))
+    (cond
+      ((empty? names) (ok (do)))
+      ((not (subcommands? spec))
+       (err (spec-error/topic-without-commands (clone (:name spec)))))
+      (else (topic-names-checked spec (ref names))))))
+
+(defn topic-names-checked (spec names)
+  (let (commands (subcommand-names spec))
+    (match (find (iter names)
+             (fn (name)
+               (or (= (as-str name) help-command)
+                   (contains? (ref commands) (clone name)))))
+      ((some name)
+       (err (spec-error/topic-names-command (clone name))))
+      (none (map-err (check-unique names)
+              (fn (name) (spec-error/repeated-topic name)))))))

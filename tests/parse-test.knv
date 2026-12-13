@@ -1,6 +1,7 @@
 (use errors/cli-error ->usage-failure cli-error)
 (use values/matches arg-text)
 (use parse outcome)
+(use scan/walk ->topic-reply)
 
 (use support/fixture env-with no-env parse-texts parse-with
                      site-spec spec-with-token usage-error)
@@ -76,3 +77,11 @@
                          (env-with "COMPLETE" "bash")
                          (vec "--help"))
              (outcome/help (vec)))))
+
+(deftest help-for-a-topic-becomes-the-topic-outcome
+  (assert (= (parse-with (site-spec)
+                         (no-env)
+                         (vec "page" "help" "layout"))
+             (outcome/topic (->topic-reply :path (vec (str "page")
+                                                      (str "layout"))
+                                           :body (str "Each page is a folder."))))))

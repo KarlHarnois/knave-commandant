@@ -11,7 +11,10 @@
 
 (use values/matches matches)
 (use resolve/matches-of resolve)
-(use scan/walk finished-scan scan-end scan-tokens)
+
+(use scan/walk finished-scan scan-end scan-tokens
+               topic-reply)
+
 (use scan/tokens words->tokens)
 
 (export outcome parse)
@@ -19,6 +22,7 @@
 (defenum outcome
   (parsed matches)
   (help (vec string))
+  (topic topic-reply)
   (version string)
   (usage-error usage-failure)
   (completion string))
@@ -41,6 +45,7 @@
   (match end
     ((scanned finished) (finished->outcome env finished))
     ((help path) (outcome/help path))
+    ((topic reply) (outcome/topic reply))
     ((version text) (outcome/version text))))
 
 (type finished->outcome

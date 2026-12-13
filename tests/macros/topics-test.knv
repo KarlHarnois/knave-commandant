@@ -1,0 +1,22 @@
+(use lib ->topic defcli defcommand)
+
+(defcommand note-add "Adds a note.")
+
+(defcli note "Keeps notes."
+  (commands (add note-add))
+  (topics (format "How a note is written" "A note is plain text.")
+          (storage "Where notes live" "Notes live in one folder.")))
+
+(export matches->note matches->note-add)
+
+(deftest each-topic-becomes-a-topic-of-the-spec
+  (assert (= (:topics (note-spec))
+             (vec (->topic :name (str "format")
+                           :summary (str "How a note is written")
+                           :body (str "A note is plain text."))
+                  (->topic :name (str "storage")
+                           :summary (str "Where notes live")
+                           :body (str "Notes live in one folder."))))))
+
+(deftest a-command-has-no-topics
+  (assert (empty? (:topics (note-add-spec)))))

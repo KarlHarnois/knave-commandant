@@ -1,0 +1,40 @@
+(use spec/shapes ->topic)
+(use spec/spec-error spec-error)
+(use spec/topic-checks check-topics)
+
+(use support/fixture command-spec-named page-spec
+                     serve-spec)
+
+(defn topic-named (name)
+  (->topic :name (str name)
+           :summary (str "")
+           :body (str "")))
+
+(defn page-with-topic (name)
+  (let (spec (page-spec))
+    (push! (:topics spec) (topic-named name))
+    spec))
+
+(deftest a-group-with-distinct-topics-passes
+  (assert (ok? (check-topics (ref (page-spec))))))
+
+(deftest a-command-without-topics-passes
+  (assert (ok? (check-topics (ref (serve-spec))))))
+
+(deftest a-command-without-subcommands-cannot-have-topics
+  (let (spec (command-spec-named "copy" "Copies."))
+    (push! (:topics spec) (topic-named "layout"))
+    (assert (= (unwrap-err (check-topics (ref spec)))
+               (spec-error/topic-without-commands (str "copy"))))))
+
+(deftest a-topic-cannot-take-the-name-of-a-command
+  (assert (= (unwrap-err (check-topics (ref (page-with-topic "add"))))
+             (spec-error/topic-names-command (str "add")))))
+
+(deftest a-topic-cannot-be-named-help
+  (assert (= (unwrap-err (check-topics (ref (page-with-topic "help"))))
+             (spec-error/topic-names-command (str "help")))))
+
+(deftest two-topics-cannot-share-a-name
+  (assert (= (unwrap-err (check-topics (ref (page-with-topic "layout"))))
+             (spec-error/repeated-topic (str "layout")))))

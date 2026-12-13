@@ -1,0 +1,17 @@
+(module
+  "Describes a section a program adds to a command's help page: a title, then rows of a term and its description, or prose.")
+
+(export ->help-section ->section-row help-section
+        section-body section-row)
+
+(defstruct help-section
+  :title string
+  :body section-body)
+
+(defenum section-body
+  (rows (vec section-row))
+  (prose string))
+
+(defstruct section-row
+  :term string
+  :description string)

@@ -4,6 +4,7 @@
 (use complete/position position)
 (use scan/hits negation-prefix)
 (use spec/builtins builtin-options-of)
+(use spec/one-of in-group?)
 
 (use spec/shapes find-long long-flag option-spec
                  switch-state value-kind)
@@ -38,8 +39,18 @@
 
 (defn offered? (position option)
   (and (or (repeatable? option)
-           (not (given? position (as-str (:long option)))))
+           (not (given? position (as-str (:long option))))
+           (switched-off-member? position (as-str (:long option))))
        (not (conflicted? position option))))
+
+(defn switched-off-member? (position long)
+  (and (switched-off? position long)
+       (any? (iter (:one-of-groups (:scope position)))
+         (fn (group) (in-group? group long)))))
+
+(defn switched-off? (position long)
+  (any? (iter (:switched-off position))
+    (fn (name) (= (as-str name) long))))
 
 (defn given? (position long)
   (any? (iter (:given position))
@@ -65,11 +76,25 @@
 (defn conflicted? (position option)
   (any? (iter (:given position))
     (fn (name)
-      (conflict? (:scope position) option (as-str name)))))
+      (or (conflict? (:scope position) option (as-str name))
+          (grouped-together? position
+                             (as-str (:long option))
+                             (as-str name))))))
 
 (defn conflict? (spec option given)
   (or (names? option given)
       (given-names? spec given (as-str (:long option)))))
+
+(defn grouped-together? (position long given)
+  (and (not (switched-off? position given))
+       (same-group? (ref (:scope position)) long given)))
+
+(defn same-group? (spec long given)
+  (any? (iter (:one-of-groups spec))
+    (fn (group)
+      (and (not= long given)
+           (in-group? group long)
+           (in-group? group given)))))
 
 (defn names? (option long)
   (any? (iter (:conflicts-with option))

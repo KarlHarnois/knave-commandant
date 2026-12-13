@@ -1,10 +1,12 @@
-(use lib ->arg-spec ->early-exit ->usage-failure arg-text
-         cli-error error->message matched-value option-value
+(use lib ->arg-spec ->early-exit ->help-section
+         ->section-row ->usage-failure arg-text cli-error
+         error->message matched-value option-value
          output-stream parse-line presence repetition
-         spec->help stop-reason switch-state)
+         section-body spec->help stop-reason switch-state
+         with-help-section)
 
-(use support/fixture env-with no-env no-words serve-spec
-                     site-spec spec-with-args
+(use support/fixture env-with no-env no-words report-spec
+                     serve-spec site-spec spec-with-args
                      spec-with-lists spec-with-token words)
 
 (defn line (spec env texts)
@@ -56,6 +58,7 @@
 (defn reason-kind (reason)
   (match reason
     ((stop-reason/help _) "help")
+    ((stop-reason/topic _) "topic")
     ((stop-reason/version _) "version")
     (stop-reason/completion "completion")
     ((stop-reason/usage _) "usage")
@@ -181,6 +184,8 @@
                   "  add               Adds a page.\n"
                   "  list              Lists the pages.\n"
                   "  help              Print the help of a command\n\n"
+                  "Topics:\n"
+                  "  layout            How pages are laid out\n\n"
                   "Options:\n"
                   "  -v, --verbose...  Logs more\n"
                   "  -h, --help        Print help"))))
@@ -238,3 +243,52 @@
              "usage: unknown option `--prot`"))
   (assert (= (own-sentence (serve-line (vec "--port")))
              "usage: option `--port` needs a value")))
+
+(deftest help-with-a-topic-prints-the-topic
+  (assert (= (line (site-spec)
+                   (no-env)
+                   (vec "page" "help" "layout"))
+             (err (answer (str "Each page is a folder.")
+                          (stop-reason/topic (vec (str "page")
+                                                  (str "layout"))))))))
+
+(defn refusals ()
+  (->help-section :title (str "Refusals")
+                  :body (section-body/rows (vec (->section-row :term (str "4")
+                                                               :description (str
+                                                                              "The page exists"))))))
+
+(defn site-with-refusals ()
+  (unwrap (with-help-section (site-spec)
+                             (ref (words (vec "page" "add")))
+                             (refusals))))
+
+(deftest a-section-added-at-run-time-ends-that-command-help
+  (assert (contains? (as-str (report-of (site-with-refusals)
+                                        (vec "page" "add" "--help")))
+                     "Refusals:\n  4                 The page exists")))
+
+(deftest a-section-added-to-one-command-stays-off-the-others
+  (assert (not (contains? (as-str (report-of (site-with-refusals)
+                                             (vec "page" "list" "--help")))
+                          "Refusals:"))))
+
+(deftest a-missing-one-of-group-reports-the-required-choice
+  (assert (= (report-of (report-spec) (vec "7"))
+             (str "error: one of `--text` or `--file` is required\n\n"
+                  "Usage: report [OPTIONS] (--text <TEXT> | --file <PATH>) <ID>\n\n"
+                  "For more information, try `report --help`."))))
+
+(deftest two-options-of-a-one-of-group-conflict
+  (assert (= (own-sentence (line (report-spec)
+                                 (no-env)
+                                 (vec "7" "--text" "Done" "--file" "a.md")))
+             "usage: option `--text` cannot be used with `--file`")))
+
+(deftest help-reaches-a-topic-of-a-nested-group
+  (assert (= (line (site-spec)
+                   (no-env)
+                   (vec "help" "page" "layout"))
+             (err (answer (str "Each page is a folder.")
+                          (stop-reason/topic (vec (str "page")
+                                                  (str "layout"))))))))

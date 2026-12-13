@@ -1,4 +1,6 @@
-(use knave-commandant defcli defcommand parse-args)
+(use knave-commandant ->help-section ->section-row defcli
+                      defcommand parse-args section-body
+                      with-help-section)
 
 (defcommand build "Builds the site into a folder."
   (root string
@@ -33,6 +35,14 @@
   (:body-file string
               :about "Reads the text of the page from a file"))
 
+(defcommand page-edit "Replaces the text of a page."
+  (title string :about "The title of the page")
+  (:text string :about "The new text")
+  (:file string
+         :value-name path
+         :about "Reads the new text from a file")
+  (one-of text file))
+
 (defcommand page-list "Lists the pages."
   (filter (option string)
           :about "Lists only the pages whose title holds it"))
@@ -44,12 +54,31 @@
 
 (defcli page "Manages the pages."
   (commands (add page-add)
+            (edit page-edit)
             (list page-list)
             (remove page-remove)))
 
 (defcli site "Builds and serves a static site."
   :version "1.4.0"
   (:verbose count :short v :about "Logs more with each -v")
-  (commands build serve deploy page))
+  (commands build serve deploy page)
+  (topics (layout "How the site folder is laid out"
+                  "Each page is a folder under `pages/`, and its text is `index.md`.")))
 
-(defn main () (prn (parse-args site)))
+(defn refusal-row (code reason)
+  (->section-row :term (str code) :description (str reason)))
+
+(defn page-add-refusals ()
+  (->help-section :title (str "Refusals")
+                  :body (section-body/rows
+                          (vec (refusal-row "3" "A page has that title")
+                               (refusal-row "4" "The body file is missing")))))
+
+(defn site-spec-with-refusals ()
+  (unwrap-or (with-help-section (site-spec)
+                                (ref (vec (str "page") (str "add")))
+                                (page-add-refusals))
+             (site-spec)))
+
+(defn main ()
+  (prn (parse-args site (site-spec-with-refusals))))

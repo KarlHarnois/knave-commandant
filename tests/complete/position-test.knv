@@ -51,3 +51,16 @@
 (deftest the-options-given-are-remembered
   (assert (= (:given (after (serve-spec) (vec "-o" "--no-color")))
              (words (vec "open" "color")))))
+
+(defn help-subject? (position)
+  (match (:expecting position)
+    (help-subject true)
+    (_ false)))
+
+(deftest help-in-a-group-awaits-what-to-explain
+  (assert (help-subject? (after (site-spec) (vec "help")))))
+
+(deftest a-command-after-help-is-entered-and-still-explained
+  (let (position (after (site-spec) (vec "help" "page")))
+    (assert (= (:name (:scope position)) "site page"))
+    (assert (help-subject? position))))

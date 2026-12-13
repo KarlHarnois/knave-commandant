@@ -23,6 +23,7 @@
   missing-command
   (invalid-value invalid-text)
   (conflicting-options option-conflict)
+  (missing-one-of (vec string))
   (unsupported-shell string))
 
 (defstruct invalid-text
@@ -68,9 +69,26 @@
           "` cannot be used with `"
           (:other conflict)
           "`"))
+    ((missing-one-of flags)
+     (str "one of " (quoted-flags flags) " is required"))
     ((unsupported-shell shell)
      (str "no completion for the shell `" shell
           "`, only for bash"))))
+
+(type quoted-flags
+  (fn ((ref (vec string))) string))
+
+(defn quoted-flags (flags)
+  (let (quoted (collect (map (iter flags)
+                          (fn (flag) (str "`" flag "`"))))
+        last-index (dec (len quoted)))
+    (if (< last-index 1)
+      (join quoted "")
+      (str (join (collect (map (range 0 last-index)
+                            (fn (index) (clone (at quoted index)))))
+                 ", ")
+           " or "
+           (at quoted last-index)))))
 
 (defn explained (why)
   (match why

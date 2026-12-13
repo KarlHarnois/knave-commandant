@@ -1,6 +1,6 @@
-(use lib ->early-exit ->env ->env-var defchoice defcommand
-         output-stream parse-args-from spec->usage
-         stop-reason)
+(use lib ->early-exit ->env ->env-var ->help-section
+         defchoice defcommand output-stream parse-args-from
+         section-body spec->usage stop-reason)
 
 (export matches->copy matches->greet matches->hello
         matches->say matches->unlock)
@@ -162,3 +162,24 @@
 (deftest a-custom-type-with-a-reason-ends-the-error-with-it
   (assert (starts-with? (as-str (unlock-report (vec "1234" "--label" "front")))
                         "error: invalid value `front` for `--label`: a label starts with `#`\n\nUsage: unlock")))
+
+(defn greet-spec-with-notes ()
+  (assoc (greet-spec)
+         :sections (vec (->help-section :title (str "Notes")
+                                        :body (section-body/prose (str "Be kind."))))))
+
+(deftest a-given-spec-replaces-the-declared-one
+  (assert (contains? (as-str (:text (unwrap-err (map-ok (parse-args-from
+                                                          greet
+                                                          (->env :vars (vec))
+                                                          (texts->words (vec "--help"))
+                                                          (greet-spec-with-notes))
+                                                        (fn (_) 0)))))
+                     "Notes:\n  Be kind.")))
+
+(deftest a-given-spec-still-parses-into-the-typed-struct
+  (assert (= (parse-args-from greet
+                              (->env :vars (vec))
+                              (texts->words (vec "ana"))
+                              (greet-spec-with-notes))
+             (ok (->greet :who (str "ana") :times 1 :tone tone/plain)))))

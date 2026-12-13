@@ -4,7 +4,7 @@
 (use prelude/macros header-shape)
 
 (use code empty? fail first keyword? list list? prepend rest
-          symbol symbol-name symbol? value-eq)
+          symbol symbol-name)
 
 (use errors/cli-error cli-error)
 
@@ -20,13 +20,19 @@
 (use macros/cli-commands case-forms command-clauses
                          subcommand-specs)
 
+(use macros/named-lists list-named? without-list)
+(use macros/one-of one-of-name)
+(use macros/topics topics-form)
+
 (export defcli)
 
 (defmacro defcli (name parts ...)
   "Defines a program whose first word picks one of its commands, each a
   `defcommand` or another `defcli`. Its options are global: every command
-  takes them, before or after the command's name."
-  (cli-forms name parts
+  takes them, before or after the command's name. `(topics (name \"summary\"
+  \"body\") ...)` adds help topics, which `help name` prints."
+  (cli-forms name
+             (reject-one-of parts)
              (options-of parts)
              (commands-of name parts)))
 
@@ -50,7 +56,10 @@
                     :version (unquote (version-form (settings-of parts)))
                     :args (vec)
                     :options (vec (splice (specs options)))
-                    :subcommands (vec (splice (subcommand-specs commands)))))
+                    :subcommands (vec (splice (subcommand-specs commands)))
+                    :topics (unquote (topics-form parts))
+                    :sections (vec)
+                    :one-of-groups (vec)))
                 (type (unquote (named name "matches->" ""))
                   (fn ((ref matches))
                     (result (unquote name) cli-error)))
@@ -78,6 +87,12 @@
                       (splice (command-clauses name commands))
                       (else (err cli-error/missing-command)))))))))
 
+(def reject-one-of
+  (fn (parts)
+    (without-list parts one-of-name
+                  "`one-of` belongs on a `defcommand`, not on a `defcli`"
+                  "put the group on the command whose options it names")))
+
 (def options-of
   (fn (parts)
     (if (empty? parts)
@@ -99,14 +114,6 @@
       (fail "`defcli` needs a `(commands ...)` list"
         name
         "list the commands, as in `(commands build serve)`")
-      (if (commands-list? (first parts))
+      (if (list-named? (first parts) "commands")
         (rest (first parts))
         (commands-of name (rest parts))))))
-
-(def commands-list?
-  (fn (part)
-    (if (list? part)
-      (if (symbol? (first part))
-        (value-eq (symbol-name (first part)) "commands")
-        false)
-      false)))

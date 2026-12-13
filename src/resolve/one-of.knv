@@ -1,0 +1,74 @@
+(module
+  "Checks that a command line gives exactly one option of each one-of group. A switch turned off by its last flag, as `--no-x`, is not given.")
+
+(use errors/cli-error ->option-conflict cli-error)
+
+(use scan/state occurrence occurrence-value
+                occurrences-named)
+
+(use spec/one-of group-flags in-group?)
+(use spec/shapes command-spec one-of-group)
+
+(export check-one-of-given)
+
+(type check-one-of-given
+  (fn ((ref command-spec)
+       (ref (vec occurrence)))
+    (result unit cli-error)))
+
+(defn check-one-of-given (spec occurrences)
+  (reduce (iter (:one-of-groups spec)) (ok (do))
+    (fn (so-far group)
+      (then-ok so-far
+        (fn (_) (check-group group occurrences))))))
+
+(type check-group
+  (fn ((ref one-of-group)
+       (ref (vec occurrence)))
+    (result unit cli-error)))
+
+(defn check-group (group occurrences)
+  (let (given (first-of-each group occurrences))
+    (cond
+      ((empty? given)
+       (err (cli-error/missing-one-of (group-flags group))))
+      ((> (len given) 1)
+       (err (cli-error/conflicting-options
+              (->option-conflict :written (clone (:written (at given 0)))
+                                 :other (clone (:written (at given 1)))))))
+      (else (ok (do))))))
+
+(type first-of-each
+  (fn ((ref one-of-group)
+       (ref (vec occurrence)))
+    (vec occurrence)))
+
+(defn first-of-each (group occurrences)
+  (let (given (vec))
+    (for-each (iter occurrences)
+      (fn (found)
+        (when (and (in-group? group (as-str (:long found)))
+                   (sets-value? found occurrences)
+                   (not (in-given? (ref given)
+                                   (as-str (:long found)))))
+          (push! given (clone found)))))
+    given))
+
+(type sets-value?
+  (fn ((ref occurrence)
+       (ref (vec occurrence)))
+    bool))
+
+(defn sets-value? (found occurrences)
+  (and (not (negated? found))
+       (match (last (occurrences-named occurrences (as-str (:long found))))
+         ((some latest) (not (negated? latest)))
+         (none false))))
+
+(defn negated? (found)
+  (= (:value found) occurrence-value/negated))
+
+(defn in-given? (given long)
+  (any? (iter given)
+    (fn (found)
+      (= (as-str (:long found)) long))))

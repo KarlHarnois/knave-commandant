@@ -2,8 +2,9 @@
 (use values/matches arg-text one-text option-value)
 (use resolve/matches-of resolve)
 
-(use support/fixture env-with no-env no-words scanned-texts
-                     serve-spec spec-with-token)
+(use support/fixture env-with no-env no-words report-spec
+                     scanned-texts serve-spec
+                     spec-with-token)
 
 (defn resolved (texts)
   (let (spec (serve-spec))
@@ -40,3 +41,19 @@
                                                        (no-words))))
                        "token")
              (some (str "secret")))))
+
+(defn report-resolved (texts)
+  (let (spec (report-spec))
+    (resolve (ref spec)
+             (ref (no-env))
+             (ref (scanned-texts spec texts)))))
+
+(deftest a-missing-one-of-stops-the-resolve
+  (assert (= (unwrap-err (report-resolved (vec "7")))
+             (cli-error/missing-one-of (vec (str "--text") (str "--file"))))))
+
+(deftest one-option-of-a-one-of-group-resolves
+  (assert (= (one-text (ref (unwrap-ok (report-resolved
+                                         (vec "7" "--file" "a.md"))))
+                       "file")
+             (some (str "a.md")))))

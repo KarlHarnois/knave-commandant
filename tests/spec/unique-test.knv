@@ -1,0 +1,9 @@
+(use spec/unique check-unique)
+(use support/fixture words)
+
+(deftest distinct-names-pass
+  (assert (ok? (check-unique (ref (words (vec "a" "b" "c")))))))
+
+(deftest the-second-of-two-equal-names-is-reported
+  (assert (= (unwrap-err (check-unique (ref (words (vec "a" "b" "a")))))
+             (str "a"))))

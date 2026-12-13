@@ -16,6 +16,7 @@
 (defenum stop
   finished
   help-asked
+  (topic-asked string)
   (version-asked string))
 
 (defenum hit

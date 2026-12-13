@@ -15,6 +15,7 @@ everything in the "default" column without the author writing anything.
 | Area | Convention | Library behaviour |
 | --- | --- | --- |
 | Help | `-h` and `--help` on every command and subcommand, plus `prog help <sub>` | default, cannot be turned off |
+| Help topics | `prog help <topic>` prints a page that belongs to no single command, as `git help <guide>` does | `(topics ...)` on a group |
 | Help output | goes to stdout, exits 0, shows description, usage, arguments, options, subcommands, and each default and env var | default |
 | Version | `-V` and `--version` at the root only | default when the app declares a version |
 | Long options | kebab-case, `--name value` and `--name=value` | default |
@@ -24,6 +25,7 @@ everything in the "default" column without the author writing anything.
 | Booleans | `--color` on, `--no-color` off when the default is on | default for switches whose default is true |
 | Repeats | `-vvv` counts, `--tag a --tag b` and `--tag a,b` collect, `<FILE>...` repeats | `count` and `(vec t)` types, `:delimiter` |
 | Conflicts | two options that cannot be given together are a usage error | `:conflicts-with` per option |
+| One of | a set of options of which exactly one must be given, shown as `(--a <A> \| --b <B>)` in the usage line | `(one-of a b)` per command |
 | Placeholders | values in capitals, as in `--port <PORT>` and `[PATH]` | default |
 | Choices | fixed set of values, listed in help and in the error | enum value types |
 | Env vars | flag beats env var beats default, both shown in help | `:env` per option |
@@ -206,6 +208,47 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     `(parse-args-from name env words)` is the pure one, for
     tests and for a program that prints its own way. "Run" was wrong
     for the first: the library parses, and the program runs.
+19. **A group can hold help topics.** A topic is a name, a one-line
+    summary and a body, in the spec's `:topics`. The group's help lists
+    them under `Topics:` in the same columns as its commands, and
+    `help <topic>` prints the body on stdout with exit 0, as an
+    `early-exit` whose reason is `topic` with the path. Like a command,
+    a topic of a nested group is reached as `help <group> <topic>`.
+    `help <word>`
+    tries the commands first, then the topics, so a topic named like a
+    command or like `help` is a spec mistake, as is a repeated topic
+    and a topic on a command without subcommands, where no `help`
+    command could show it. Completion offers the topics after `help`
+    only, since a topic is not a command.
+20. **A program adds help sections as data, not as a callback.** A
+    `help-section` is a title and either rows of a term and a
+    description or prose, in the spec's `:sections`. The page prints
+    them after the options, in order, and their rows share the columns
+    of the built-in sections. A program computes them at run time,
+    adds them with `with-help-section` at a path of command words, and
+    hands the spec to `parse-args` or `parse-args-from`, which take it
+    in place of `(name-spec)`. A callback would make help depend on
+    code the spec cannot show, and the spec could no longer be
+    compared or printed as a value.
+21. **A one-of group is a list of option names on the command.** The
+    spec's `:one-of-groups` holds each group, and `(one-of text file)`
+    in `defcommand` writes one. A command line must give exactly one
+    option of each group: none is the usage error `missing-one-of`,
+    and two is the same `conflicting-options` error as a conflict, with
+    the options in the order written. Like a conflict, it counts the
+    flags written on the command line, not environment variables or
+    defaults, and a switch whose last flag is `--no-x` is not given.
+    The usage line shows each group after the required options and
+    before the arguments, as `(--text <TEXT> | --file <PATH>)`, so it
+    keeps the order the usage line already had. These are spec
+    mistakes: a group of fewer than two options, a name that is not an
+    option or that the group repeats, a `:required` option in a group,
+    an option that gets a value without its flag (a default, an env var
+    or a switch that starts on), which would hand the program a second
+    value from a group that promises one, and a group on a command
+    with subcommands, where no command line is checked against it. A
+    group lives on the command and not on each option, so one list
+    names it once and the macro needs no cross-references.
 
 ## 6. Limits from the compiler
 

@@ -1,0 +1,40 @@
+(use spec/shapes ->topic)
+(use spec/topics find-topic topic-names)
+(use support/fixture page-spec site-spec words)
+
+(defn layout-topic ()
+  (->topic :name (str "layout")
+           :summary (str "How pages are laid out")
+           :body (str "Each page is a folder.")))
+
+(deftest a-group-lists-its-topic-names
+  (assert (= (topic-names (ref (page-spec)))
+             (vec (str "layout")))))
+
+(deftest a-group-without-topics-lists-none
+  (assert (empty? (topic-names (ref (site-spec))))))
+
+(deftest one-word-finds-the-topic-it-names
+  (assert (= (find-topic (ref (page-spec))
+                         (ref (words (vec "layout"))))
+             (some (layout-topic)))))
+
+(deftest an-unknown-word-finds-no-topic
+  (assert (= (find-topic (ref (page-spec))
+                         (ref (words (vec "bogus"))))
+             none)))
+
+(deftest a-word-that-names-no-group-finds-no-topic
+  (assert (= (find-topic (ref (page-spec))
+                         (ref (words (vec "layout" "layout"))))
+             none)))
+
+(deftest the-words-before-the-last-name-the-group-of-the-topic
+  (assert (= (find-topic (ref (site-spec))
+                         (ref (words (vec "page" "layout"))))
+             (some (layout-topic)))))
+
+(deftest no-words-find-no-topic
+  (assert (= (find-topic (ref (page-spec))
+                         (ref (words (the (vec (ref str)) (vec)))))
+             none)))

@@ -1,0 +1,41 @@
+(module
+  "Finds a list that a declaration names by its first symbol, such as `(commands ...)` or `(topics ...)`, and refuses one that belongs on another macro.")
+
+(use code empty? fail first list list? prepend rest
+          symbol-name symbol? value-eq)
+
+(export list-named? lists-named named-list-items
+        without-list)
+
+(def list-named?
+  (fn (part name)
+    (if (list? part)
+      (if (symbol? (first part))
+        (value-eq (symbol-name (first part)) name)
+        false)
+      false)))
+
+(def named-list-items
+  (fn (parts name)
+    (cond
+      ((empty? parts) (list))
+      ((list-named? (first parts) name) (rest (first parts)))
+      (else (named-list-items (rest parts) name)))))
+
+(def lists-named
+  (fn (parts name)
+    (cond
+      ((empty? parts) (list))
+      ((list-named? (first parts) name)
+       (prepend (rest (first parts))
+                (lists-named (rest parts) name)))
+      (else (lists-named (rest parts) name)))))
+
+(def without-list
+  (fn (parts name message help)
+    (cond
+      ((empty? parts) parts)
+      ((list-named? (first parts) name)
+       (fail message (first parts) help))
+      (else (prepend (first parts)
+                     (without-list (rest parts) name message help))))))

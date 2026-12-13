@@ -1,0 +1,21 @@
+(use help/columns ->layout layout-for rows->text)
+(use help/rows ->help-row)
+
+(defn row (term description)
+  (->help-row :term (str term) :description (str description)))
+
+(deftest the-widest-term-of-every-group-sets-the-layout
+  (assert (= (layout-for (ref (vec (vec (row "ab" ""))
+                                   (vec (row "abcd" ""))))
+                         40)
+             (->layout :term-width 4 :description-width 32))))
+
+(deftest a-narrow-width-keeps-twenty-columns-for-descriptions
+  (assert (= (:description-width (layout-for (ref (vec (vec (row "abcd" ""))))
+                                             10))
+             20)))
+
+(deftest rows-pad-their-terms-and-wrap-their-descriptions
+  (assert (= (rows->text (ref (vec (row "a" "one two three") (row "abc" "")))
+                         (ref (->layout :term-width 3 :description-width 7)))
+             "  a    one two\n       three\n  abc")))

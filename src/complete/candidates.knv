@@ -5,8 +5,9 @@
 (use complete/position expectation position position-after)
 (use scan/tokens short-prefix)
 (use spec/builtins help-command)
-(use spec/commands subcommands?)
+(use spec/commands subcommand-names subcommands?)
 (use spec/shapes repeated? value-kind)
+(use spec/topics topic-names)
 
 (export ->cursor complete completion cursor)
 
@@ -38,7 +39,19 @@
     ((value-of option)
      (choices->completion (option-choices option)))
     (args-only (arg-completion position))
-    (anything (open-completion position current))))
+    (anything (open-completion position current))
+    (help-subject (help-completion position current))))
+
+(defn help-completion (position current)
+  (if (starts-with? current short-prefix)
+    (completion/words (flags-offered position))
+    (completion/words (help-subjects (ref (:scope position))))))
+
+(defn help-subjects (spec)
+  (let (names (subcommand-names spec))
+    (for-each (iter (topic-names spec))
+      (fn (name) (push! names (clone name))))
+    names))
 
 (defn open-completion (position current)
   (cond

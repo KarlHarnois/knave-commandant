@@ -1,0 +1,73 @@
+(module
+  "Checks each one-of group of a spec: it sits on a command without subcommands, it names two or more distinct options, each an option of the command that is neither required nor given a value without its flag.")
+
+(use spec/shapes command-spec find-long one-of-group
+                 option-required? presence switch-state
+                 value-kind)
+
+(use spec/commands subcommands?)
+(use spec/spec-error spec-error)
+(use spec/unique check-unique)
+
+(export check-one-of-groups)
+
+(def fewest-options 2)
+
+(type check-one-of-groups
+  (fn ((ref command-spec))
+    (result unit spec-error)))
+
+(defn check-one-of-groups (spec)
+  (if (and (subcommands? spec)
+           (not (empty? (:one-of-groups spec))))
+    (err (spec-error/one-of-on-group (clone (:name spec))))
+    (reduce (iter (:one-of-groups spec)) (ok (do))
+      (fn (so-far group)
+        (then-ok so-far
+          (fn (_) (check-group spec group)))))))
+
+(type check-group
+  (fn ((ref command-spec) (ref one-of-group))
+    (result unit spec-error)))
+
+(defn check-group (spec group)
+  (if (< (len (:longs group)) fewest-options)
+    (err (spec-error/small-one-of-group (clone (:longs group))))
+    (then-ok (map-err (check-unique (ref (:longs group)))
+               (fn (long) (spec-error/repeated-one-of-option long)))
+             (fn (_) (check-members spec group)))))
+
+(defn check-members (spec group)
+  (reduce (iter (:longs group)) (ok (do))
+    (fn (so-far long)
+      (then-ok so-far
+        (fn (_)
+          (check-member spec (as-str long)))))))
+
+(defn check-member (spec long)
+  (match (find-long spec long)
+    ((some option) (member-checked option))
+    (none (err (spec-error/unknown-one-of-option (str long))))))
+
+(defn member-checked (option)
+  (cond
+    ((option-required? option)
+     (err (spec-error/required-one-of-option (clone (:long option)))))
+    ((filled-without-flag? option)
+     (err (spec-error/filled-one-of-option (clone (:long option)))))
+    (else (ok (do)))))
+
+(defn filled-without-flag? (option)
+  (match (:value option)
+    ((one slot)
+     (or (defaulted? (:presence slot))
+         (not (empty? (:env slot)))))
+    ((switch slot)
+     (or (= (:initial slot) switch-state/on)
+         (not (empty? (:env slot)))))
+    (_ false)))
+
+(defn defaulted? (presence)
+  (match presence
+    ((presence/defaulted _) true)
+    (_ false)))

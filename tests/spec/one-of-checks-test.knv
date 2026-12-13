@@ -1,0 +1,91 @@
+(use spec/one-of-checks check-one-of-groups)
+
+(use spec/shapes ->one-of-group ->switch-slot ->value-slot
+                 presence switch-state value-kind)
+
+(use spec/spec-error spec-error)
+
+(use support/fixture report-spec site-spec spec-with-token
+                     words)
+
+(defn report-choosing (longs)
+  (assoc (report-spec)
+         :one-of-groups (vec (->one-of-group :longs (words longs)))))
+
+(deftest a-group-of-two-options-passes
+  (assert (ok? (check-one-of-groups (ref (report-spec))))))
+
+(deftest a-group-needs-two-options
+  (assert (= (unwrap-err (check-one-of-groups (ref (report-choosing (vec "text")))))
+             (spec-error/small-one-of-group (words (vec "text"))))))
+
+(deftest a-group-names-only-options-of-the-command
+  (assert (= (unwrap-err (check-one-of-groups (ref (report-choosing (vec "text"
+                                                                         "body")))))
+             (spec-error/unknown-one-of-option (str "body")))))
+
+(deftest a-required-option-cannot-be-in-a-group
+  (let (spec (spec-with-token))
+    (push! (:options spec)
+           (clone (at (:options (report-spec)) 0)))
+    (assert (= (unwrap-err (check-one-of-groups
+                             (ref (assoc spec
+                                         :one-of-groups (vec (->one-of-group
+                                                               :longs (words (vec
+                                                                               "text"
+                                                                               "token"))))))))
+               (spec-error/required-one-of-option (str "token"))))))
+
+(defn report-with-text-value (value)
+  (let (spec (report-spec)
+        text (assoc (clone (at (:options spec) 0))
+                    :value value))
+    (assoc spec
+           :options (vec text
+                         (clone (at (:options spec) 1))))))
+
+(defn text-slot (presence env)
+  (value-kind/one (->value-slot :value-name none
+                                :presence presence
+                                :env env
+                                :choices (vec))))
+
+(defn filled-error (spec)
+  (unwrap-err (check-one-of-groups (ref spec))))
+
+(deftest a-defaulted-option-cannot-be-in-a-group
+  (assert (= (filled-error (report-with-text-value (text-slot (presence/defaulted
+                                                                (str "x"))
+                                                              (vec))))
+             (spec-error/filled-one-of-option (str "text")))))
+
+(deftest an-option-read-from-the-env-cannot-be-in-a-group
+  (assert (= (filled-error (report-with-text-value (text-slot presence/optional
+                                                              (words (vec "TEXT")))))
+             (spec-error/filled-one-of-option (str "text")))))
+
+(deftest a-switch-that-starts-on-cannot-be-in-a-group
+  (assert (= (filled-error (report-with-text-value (value-kind/switch
+                                                     (->switch-slot
+                                                       :initial switch-state/on
+                                                       :env (vec)))))
+             (spec-error/filled-one-of-option (str "text")))))
+
+(deftest a-switch-that-starts-off-can-be-in-a-group
+  (assert (ok? (check-one-of-groups (ref (report-with-text-value (value-kind/switch
+                                                                   (->switch-slot
+                                                                     :initial switch-state/off
+                                                                     :env (vec)))))))))
+
+(deftest a-command-with-subcommands-cannot-have-a-group
+  (assert (= (unwrap-err (check-one-of-groups
+                           (ref (assoc (site-spec)
+                                       :one-of-groups (vec (->one-of-group
+                                                             :longs (words (vec "verbose"
+                                                                                "verbose"))))))))
+             (spec-error/one-of-on-group (str "site")))))
+
+(deftest a-group-cannot-name-one-option-twice
+  (assert (= (unwrap-err (check-one-of-groups (ref (report-choosing (vec "text"
+                                                                         "text")))))
+             (spec-error/repeated-one-of-option (str "text")))))

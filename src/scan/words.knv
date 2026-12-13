@@ -7,6 +7,7 @@
 (use scan/state scan step)
 (use spec/builtins help-command)
 (use spec/shapes command-spec)
+(use spec/topics find-topic)
 (use scan/tokens token)
 
 (export scan-word!)
@@ -51,18 +52,31 @@
 (defn help-for! (spec tokens index scan)
   (let (names (words-after tokens index))
     (if (some? (spec-at spec (ref names)))
-      (asked-help-for! scan names)
-      (err (cli-error/unknown-command (join names " "))))))
+      (asked-help-for! scan names (step/halt stop/help-asked))
+      (topic-or-unknown! spec scan names))))
 
-(type asked-help-for!
-  (fn ((mut scan) (vec string))
+(type topic-or-unknown!
+  (fn ((ref command-spec)
+       (mut scan)
+       (vec string))
     (result step cli-error)))
 
-(defn asked-help-for! (scan names)
+(defn topic-or-unknown! (spec scan names)
+  (match (find-topic spec (ref names))
+    ((some found)
+     (asked-help-for! scan names
+                      (step/halt (stop/topic-asked (clone (:body found))))))
+    (none (err (cli-error/unknown-command (join names " "))))))
+
+(type asked-help-for!
+  (fn ((mut scan) (vec string) step)
+    (result step cli-error)))
+
+(defn asked-help-for! (scan names halt)
   (for-each (iter names)
     (fn (name)
       (push! (:path scan) (clone name))))
-  (ok (step/halt stop/help-asked)))
+  (ok halt))
 
 (defn words-after (tokens index)
   (let (names (vec))

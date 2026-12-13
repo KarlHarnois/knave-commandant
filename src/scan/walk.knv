@@ -11,16 +11,22 @@
 (use scan/tokens token)
 (use scan/words scan-word!)
 
-(export ->finished-scan finished-scan scan-end scan-tokens)
+(export ->finished-scan ->topic-reply finished-scan scan-end
+        scan-tokens topic-reply)
 
 (defenum scan-end
   (scanned finished-scan)
   (help (vec string))
+  (topic topic-reply)
   (version string))
 
 (defstruct finished-scan
   :scan scan
   :spec command-spec)
+
+(defstruct topic-reply
+  :path (vec string)
+  :body string)
 
 (defn scan-tokens (spec tokens)
   (let (scan (->scan :path (vec)
@@ -36,6 +42,8 @@
   (match stop
     (finished (scan-end/scanned (->finished-scan :scan scan :spec final)))
     (help-asked (scan-end/help (clone (:path scan))))
+    ((topic-asked body)
+     (scan-end/topic (->topic-reply :path (clone (:path scan)) :body body)))
     ((version-asked text) (scan-end/version text))))
 
 (defn walk! (root tokens scan)
