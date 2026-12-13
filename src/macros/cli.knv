@@ -20,7 +20,7 @@
 (use macros/cli-commands case-forms command-clauses
                          subcommand-specs)
 
-(use macros/named-lists list-named?)
+(use macros/named-lists list-named? without-list)
 (use macros/one-of one-of-name)
 (use macros/topics topics-form)
 
@@ -89,13 +89,9 @@
 
 (def reject-one-of
   (fn (parts)
-    (cond
-      ((empty? parts) parts)
-      ((list-named? (first parts) one-of-name)
-       (fail "`one-of` belongs on a `defcommand`, not on a `defcli`"
-         (first parts)
-         "put the group on the command whose options it names"))
-      (else (prepend (first parts) (reject-one-of (rest parts)))))))
+    (without-list parts one-of-name
+                  "`one-of` belongs on a `defcommand`, not on a `defcli`"
+                  "put the group on the command whose options it names")))
 
 (def options-of
   (fn (parts)

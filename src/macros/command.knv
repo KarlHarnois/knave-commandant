@@ -10,6 +10,7 @@
                         named only parameters-of settings-of
                         specs version-form)
 
+(use macros/named-lists without-list)
 (use macros/one-of one-of-groups-form)
 (use macros/parameters/fields matches-name)
 (use values/matches matches)
@@ -30,7 +31,7 @@
   description to the command's own help page, and `(examples \"line\" ...)`
   adds example command lines to it. `(one-of text file)` says that exactly
   one of the options `--text` and `--file` must be given."
-  (let-parts name parts (parameters-of parts)))
+  (let-parts name (reject-topics parts) (parameters-of parts)))
 
 (defmacro parse-args (name spec ...)
   "Parses the process's command line with the command `name`, defined by
@@ -62,6 +63,12 @@
       (first given))))
 
 (header-shape (defcommand name docstring))
+
+(def reject-topics
+  (fn (parts)
+    (without-list parts "topics"
+                  "`topics` belongs on a `defcli`, not on a `defcommand`"
+                  "only a group has a `help` command to show a topic")))
 
 (def let-parts
   (fn (name parts parameters)
