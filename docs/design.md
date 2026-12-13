@@ -212,7 +212,9 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     summary and a body, in the spec's `:topics`. The group's help lists
     them under `Topics:` in the same columns as its commands, and
     `help <topic>` prints the body on stdout with exit 0, as an
-    `early-exit` whose reason is `topic` with the path. `help <word>`
+    `early-exit` whose reason is `topic` with the path. Like a command,
+    a topic of a nested group is reached as `help <group> <topic>`.
+    `help <word>`
     tries the commands first, then the topics, so a topic named like a
     command or like `help` is a spec mistake, as is a repeated topic
     and a topic on a command without subcommands, where no `help`

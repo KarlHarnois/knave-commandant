@@ -284,3 +284,11 @@
                                  (no-env)
                                  (vec "7" "--text" "Done" "--file" "a.md")))
              "usage: option `--text` cannot be used with `--file`")))
+
+(deftest help-reaches-a-topic-of-a-nested-group
+  (assert (= (line (site-spec)
+                   (no-env)
+                   (vec "help" "page" "layout"))
+             (err (answer (str "Each page is a folder.")
+                          (stop-reason/topic (vec (str "page")
+                                                  (str "layout"))))))))

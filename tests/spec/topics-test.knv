@@ -24,7 +24,17 @@
                          (ref (words (vec "bogus"))))
              none)))
 
-(deftest two-words-never-name-a-topic
+(deftest a-word-that-names-no-group-finds-no-topic
   (assert (= (find-topic (ref (page-spec))
                          (ref (words (vec "layout" "layout"))))
+             none)))
+
+(deftest the-words-before-the-last-name-the-group-of-the-topic
+  (assert (= (find-topic (ref (site-spec))
+                         (ref (words (vec "page" "layout"))))
+             (some (layout-topic)))))
+
+(deftest no-words-find-no-topic
+  (assert (= (find-topic (ref (page-spec))
+                         (ref (words (the (vec (ref str)) (vec)))))
              none)))

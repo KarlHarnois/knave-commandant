@@ -1,6 +1,7 @@
 (module
-  "Finds the help topics of a group, which `help <topic>` prints.")
+  "Finds the help topics of a group, which `help <topic>` prints, also under the group that the words before the topic name.")
 
+(use spec/commands spec-at)
 (use spec/shapes command-spec topic)
 
 (export find-topic topic-names)
@@ -17,9 +18,27 @@
     (option topic)))
 
 (defn find-topic (spec names)
-  (if (= (len names) 1)
-    (named-topic spec (as-str (at names 0)))
-    none))
+  (match (last names)
+    ((some name)
+     (topic-under spec
+                  (ref (group-words names))
+                  (as-str name)))
+    (none none)))
+
+(type topic-under
+  (fn ((ref command-spec)
+       (ref (vec string))
+       (ref str))
+    (option topic)))
+
+(defn topic-under (spec group-path name)
+  (then-some (spec-at spec group-path)
+    (fn (group)
+      (named-topic (ref group) name))))
+
+(defn group-words (names)
+  (collect (map (range 0 (dec (len names)))
+             (fn (index) (clone (at names index))))))
 
 (type named-topic
   (fn ((ref command-spec) (ref str))
