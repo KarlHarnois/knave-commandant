@@ -1,8 +1,8 @@
 (module
   "Reads the `(one-of ...)` lists of a `defcommand` and writes the spec of each group of options that takes exactly one.")
 
-(use code empty? first keyword-name keyword? list prepend
-          rest symbol-name)
+(use code empty? fail first keyword-name keyword? list
+          prepend rest symbol-name symbol?)
 
 (use macros/named-lists lists-named)
 (use spec/shapes ->one-of-group)
@@ -31,6 +31,9 @@
 
 (def option-name
   (fn (name)
-    (if (keyword? name)
-      (keyword-name name)
-      (symbol-name name))))
+    (cond
+      ((keyword? name) (keyword-name name))
+      ((symbol? name) (symbol-name name))
+      (else (fail "a one-of group lists option names"
+              name
+              "write the names bare, as in `(one-of text file)`")))))
