@@ -4,7 +4,9 @@
                  presence switch-state value-kind)
 
 (use spec/spec-error spec-error)
-(use support/fixture report-spec spec-with-token words)
+
+(use support/fixture report-spec site-spec spec-with-token
+                     words)
 
 (defn report-choosing (longs)
   (assoc (report-spec)
@@ -74,3 +76,11 @@
                                                                    (->switch-slot
                                                                      :initial switch-state/off
                                                                      :env (vec)))))))))
+
+(deftest a-command-with-subcommands-cannot-have-a-group
+  (assert (= (unwrap-err (check-one-of-groups
+                           (ref (assoc (site-spec)
+                                       :one-of-groups (vec (->one-of-group
+                                                             :longs (words (vec "verbose"
+                                                                                "verbose"))))))))
+             (spec-error/one-of-on-group (str "site")))))

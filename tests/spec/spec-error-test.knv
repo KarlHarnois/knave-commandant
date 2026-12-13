@@ -48,3 +48,7 @@
   (assert (= (spec-error->message (spec-error/filled-one-of-option (str
                                                                      "text")))
              "option `--text` takes a value without its flag, from a default or an env var, so it cannot be one of a group")))
+
+(deftest names-a-one-of-group-on-a-group
+  (assert (= (spec-error->message (spec-error/one-of-on-group (str "site")))
+             "command `site` has subcommands, so its one-of groups would never be checked")))

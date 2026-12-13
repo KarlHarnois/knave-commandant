@@ -22,7 +22,8 @@
   (small-one-of-group (vec string))
   (unknown-one-of-option string)
   (required-one-of-option string)
-  (filled-one-of-option string))
+  (filled-one-of-option string)
+  (one-of-on-group string))
 
 (defn spec-error->message (failure)
   (match failure
@@ -59,6 +60,9 @@
     ((unknown-one-of-option name)
      (str "a one-of group names `--" name
           "`, which is not an option"))
+    ((one-of-on-group name)
+     (str "command `" name
+          "` has subcommands, so its one-of groups would never be checked"))
     ((filled-one-of-option name)
      (str "option `--" name
           "` takes a value without its flag, from a default or an env var, so it cannot be one of a group"))

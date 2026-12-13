@@ -243,7 +243,8 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     line already had. A group of fewer than two options, a name that is
     not an option, a `:required` option in a group, and an option that
     gets a value without its flag (a default, an env var or a switch
-    that starts on) are spec mistakes. The last would hand the program
+    that starts on) are spec mistakes, as is a group on a command with
+    subcommands, where no command line is checked against it. The last would hand the program
     a second value from a group that promises one. A group lives on the command and not on each option, so
     one list names it once and the macro needs no cross-references.
 

@@ -1,10 +1,11 @@
 (module
-  "Checks each one-of group of a spec: it names two options or more, each an option of the command that is neither required nor given a value without its flag.")
+  "Checks each one-of group of a spec: it sits on a command without subcommands, it names two options or more, each an option of the command that is neither required nor given a value without its flag.")
 
 (use spec/shapes command-spec find-long one-of-group
                  option-required? presence switch-state
                  value-kind)
 
+(use spec/commands subcommands?)
 (use spec/spec-error spec-error)
 
 (export check-one-of-groups)
@@ -16,10 +17,13 @@
     (result unit spec-error)))
 
 (defn check-one-of-groups (spec)
-  (reduce (iter (:one-of-groups spec)) (ok (do))
-    (fn (so-far group)
-      (then-ok so-far
-        (fn (_) (check-group spec group))))))
+  (if (and (subcommands? spec)
+           (not (empty? (:one-of-groups spec))))
+    (err (spec-error/one-of-on-group (clone (:name spec))))
+    (reduce (iter (:one-of-groups spec)) (ok (do))
+      (fn (so-far group)
+        (then-ok so-far
+          (fn (_) (check-group spec group)))))))
 
 (type check-group
   (fn ((ref command-spec) (ref one-of-group))
