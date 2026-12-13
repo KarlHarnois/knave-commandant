@@ -43,3 +43,8 @@
 (deftest names-a-required-option-in-a-one-of-group
   (assert (= (spec-error->message (spec-error/required-one-of-option (str "token")))
              "option `--token` is required, so it cannot be one of a group")))
+
+(deftest names-a-one-of-option-filled-without-its-flag
+  (assert (= (spec-error->message (spec-error/filled-one-of-option (str
+                                                                     "text")))
+             "option `--text` takes a value without its flag, from a default or an env var, so it cannot be one of a group")))

@@ -21,7 +21,8 @@
   (repeated-topic string)
   (small-one-of-group (vec string))
   (unknown-one-of-option string)
-  (required-one-of-option string))
+  (required-one-of-option string)
+  (filled-one-of-option string))
 
 (defn spec-error->message (failure)
   (match failure
@@ -58,6 +59,9 @@
     ((unknown-one-of-option name)
      (str "a one-of group names `--" name
           "`, which is not an option"))
+    ((filled-one-of-option name)
+     (str "option `--" name
+          "` takes a value without its flag, from a default or an env var, so it cannot be one of a group"))
     ((required-one-of-option name)
      (str "option `--" name
           "` is required, so it cannot be one of a group"))))

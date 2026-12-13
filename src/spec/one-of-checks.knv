@@ -1,8 +1,9 @@
 (module
-  "Checks each one-of group of a spec: it names two options or more, each an option of the command that is not required on its own.")
+  "Checks each one-of group of a spec: it names two options or more, each an option of the command that is neither required nor given a value without its flag.")
 
 (use spec/shapes command-spec find-long one-of-group
-                 option-required?)
+                 option-required? presence switch-state
+                 value-kind)
 
 (use spec/spec-error spec-error)
 
@@ -39,6 +40,24 @@
     (none (err (spec-error/unknown-one-of-option (str long))))))
 
 (defn member-checked (option)
-  (if (option-required? option)
-    (err (spec-error/required-one-of-option (clone (:long option))))
-    (ok (do))))
+  (cond
+    ((option-required? option)
+     (err (spec-error/required-one-of-option (clone (:long option)))))
+    ((filled-without-flag? option)
+     (err (spec-error/filled-one-of-option (clone (:long option)))))
+    (else (ok (do)))))
+
+(defn filled-without-flag? (option)
+  (match (:value option)
+    ((one slot)
+     (or (defaulted? (:presence slot))
+         (not (empty? (:env slot)))))
+    ((switch slot)
+     (or (= (:initial slot) switch-state/on)
+         (not (empty? (:env slot)))))
+    (_ false)))
+
+(defn defaulted? (presence)
+  (match presence
+    ((presence/defaulted _) true)
+    (_ false)))

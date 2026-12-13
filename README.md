@@ -78,7 +78,7 @@ A command takes arguments and options:
   (one-of text file))
 ```
 
-The usage line shows the group as a required choice, `report-add [OPTIONS] (--text <TEXT> | --file <PATH>) <ID>`. Giving neither option, or both, is a usage error. An option in a group cannot also take `:required`.
+The usage line shows the group as a required choice, `report-add [OPTIONS] (--text <TEXT> | --file <PATH>) <ID>`. Giving neither option, or both, is a usage error. An option in a group cannot also take `:required`, `:default` or `:env`, and a switch in a group cannot start `on`, since each would give the option a value without its flag.
 
 A group can carry help topics, for text that belongs to no single command. Each topic is a name, a one-line summary and a body:
 
