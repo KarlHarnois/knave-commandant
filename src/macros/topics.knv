@@ -1,8 +1,8 @@
 (module
   "Reads the `(topics ...)` list of a `defcli` and writes the spec of each help topic.")
 
-(use code bool-not empty? fail first list nth prepend rest
-          string? symbol-name symbol?)
+(use code bool-not empty? fail first list list? nth prepend
+          rest string? symbol-name symbol?)
 
 (use macros/named-lists named-list-items)
 (use spec/shapes ->topic)
@@ -37,6 +37,8 @@
 (def topic-shaped?
   (fn (entry)
     (cond
+      ((bool-not (list? entry)) false)
+      ((empty? entry) false)
       ((bool-not (symbol? (first entry))) false)
       ((empty? (rest entry)) false)
       ((bool-not (string? (nth entry 1))) false)
