@@ -37,7 +37,16 @@
     ((value-of _)
      (assoc position :expecting expectation/anything))
     (args-only (arg-filled position))
-    (help-subject (after-open-word position word))))
+    (help-subject (after-help-subject position word))))
+
+(type after-help-subject
+  (fn (position (ref string)) position))
+
+(defn after-help-subject (position word)
+  (match (find-subcommand (ref (:scope position))
+                          (as-str word))
+    ((some subcommand) (assoc position :scope subcommand))
+    (none (assoc position :expecting expectation/args-only))))
 
 (type after-open-word
   (fn (position (ref string)) position))

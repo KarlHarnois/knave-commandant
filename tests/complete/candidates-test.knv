@@ -75,3 +75,7 @@
 (deftest a-prefix-after-help-narrows-to-a-topic
   (assert (= (completing (site-spec) (vec "page" "help") "la")
              (offering (vec "layout")))))
+
+(deftest nothing-follows-a-topic-after-help
+  (assert (= (completing (site-spec) (vec "page" "help" "layout") "")
+             (offering (the (vec (ref str)) (vec))))))
