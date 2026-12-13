@@ -4,8 +4,6 @@ A [Knave](https://github.com/knave-lang/knave) library for building command line
 
 ## Install
 
-Add the library to the `libraries` section of your `project.knv`:
-
 ```clj
 (defproject my-tool
   (libraries
@@ -13,72 +11,22 @@ Add the library to the `libraries` section of your `project.knv`:
                       :rev "<commit>")))
 ```
 
-Replace `<commit>` with the commit to pin.
-
 ## Usage
-
-A command takes arguments and options:
 
 ```clj
 (use knave-commandant defcommand parse-args)
 
 (defcommand greet "Greets someone."
-  :version "1.0.0"
   (who string :about "Who to greet")
   (:loud switch :short l :about "Greets in capitals"))
 
 (defn main ()
-  (let (options (parse-args greet))
-    (println "Hello, " (:who options))))
+  (println "Hello, " (:who (parse-args greet))))
 ```
 
-`defcli` groups commands under one program, and `defchoice` names a fixed set of values:
-
-```clj
-(use knave-commandant defchoice defcli defcommand
-                      parse-args)
-
-(defchoice log-format text json)
-
-(defcommand build "Builds the site."
-  (dir string :default "." :about "The folder to build"))
-
-(defcommand serve "Serves the site."
-  :details "Serves every file under the folder and logs each request."
-  (examples "site serve" "site serve --port 9000")
-  (:port u16
-         :short p
-         :default 8000
-         :env "SITE_PORT"
-         :about "The port to listen on")
-  (:format log-format
-           :default text
-           :about "How to print each request"))
-
-(defcli site "Builds and serves a site."
-  :version "1.0.0"
-  (:verbose count :short v :about "Logs more with each -v")
-  (commands build serve))
-
-(defn main ()
-  (match (:command (parse-args site))
-    ((site-command/build options)
-     (println "Building " (:dir options)))
-    ((site-command/serve options)
-     (println "Serving on port " (:port options)))))
-```
-
-Each program completes its own command line in bash:
-
-```sh
-source <(COMPLETE=bash site)
-```
-
-See [examples/serve](examples/serve/src/main.knv) for every kind of parameter, and [examples/site](examples/site/src/main.knv) for nested commands.
+See [examples/](examples) for groups of commands, choices and every kind of parameter.
 
 ## Development
-
-Run each check before you push:
 
 ```sh
 knave check
