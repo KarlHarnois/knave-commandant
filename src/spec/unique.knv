@@ -1,0 +1,16 @@
+(module
+  "Finds the first name of a list that an earlier name repeats.")
+
+(export check-unique)
+
+(defn check-unique (names)
+  (match (find (range 1 (len names))
+           (fn (index)
+             (seen-before? names (deref index))))
+    ((some index) (err (clone (at names index))))
+    (none (ok (do)))))
+
+(defn seen-before? (names index)
+  (any? (range 0 index)
+    (fn (earlier)
+      (= (at names earlier) (at names index)))))

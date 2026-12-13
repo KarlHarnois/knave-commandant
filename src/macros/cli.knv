@@ -4,7 +4,7 @@
 (use prelude/macros header-shape)
 
 (use code empty? fail first keyword? list list? prepend rest
-          symbol symbol-name symbol? value-eq)
+          symbol symbol-name)
 
 (use errors/cli-error cli-error)
 
@@ -19,6 +19,8 @@
 
 (use macros/cli-commands case-forms command-clauses
                          subcommand-specs)
+
+(use macros/named-lists list-named?)
 
 (export defcli)
 
@@ -99,14 +101,6 @@
       (fail "`defcli` needs a `(commands ...)` list"
         name
         "list the commands, as in `(commands build serve)`")
-      (if (commands-list? (first parts))
+      (if (list-named? (first parts) "commands")
         (rest (first parts))
         (commands-of name (rest parts))))))
-
-(def commands-list?
-  (fn (part)
-    (if (list? part)
-      (if (symbol? (first part))
-        (value-eq (symbol-name (first part)) "commands")
-        false)
-      false)))

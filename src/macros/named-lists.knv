@@ -1,0 +1,22 @@
+(module
+  "Finds a list that a declaration names by its first symbol, such as `(commands ...)` or `(topics ...)`.")
+
+(use code empty? first list list? rest symbol-name symbol?
+          value-eq)
+
+(export list-named? named-list-items)
+
+(def list-named?
+  (fn (part name)
+    (if (list? part)
+      (if (symbol? (first part))
+        (value-eq (symbol-name (first part)) name)
+        false)
+      false)))
+
+(def named-list-items
+  (fn (parts name)
+    (cond
+      ((empty? parts) (list))
+      ((list-named? (first parts) name) (rest (first parts)))
+      (else (named-list-items (rest parts) name)))))

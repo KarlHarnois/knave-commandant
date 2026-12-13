@@ -7,6 +7,7 @@
 (use spec/commands subcommand-names)
 (use spec/shapes long-names)
 (use spec/spec-error spec-error)
+(use spec/unique check-unique)
 
 (export mistakes)
 
@@ -98,15 +99,3 @@
 (defn check-args (spec)
   (map-err (check-unique (ref (arg-names spec)))
     (fn (name) (spec-error/repeated-arg name))))
-
-(defn check-unique (names)
-  (match (find (range 1 (len names))
-           (fn (index)
-             (seen-before? names (deref index))))
-    ((some index) (err (clone (at names index))))
-    (none (ok (do)))))
-
-(defn seen-before? (names index)
-  (any? (range 0 index)
-    (fn (earlier)
-      (= (at names earlier) (at names index)))))

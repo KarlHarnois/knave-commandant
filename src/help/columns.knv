@@ -1,0 +1,82 @@
+(module
+  "Lays out the rows of a help page in two columns, a term and its description, wrapped to fit a width.")
+
+(use help/rows help-row)
+(use help/wrap wrap)
+
+(export ->layout layout layout-for rows->text)
+
+(def indent "  ")
+
+(def column-gap "  ")
+
+(def minimum-description-width 20)
+
+(def line-break "\n")
+
+(defstruct layout
+  :term-width int
+  :description-width int)
+
+(type layout-for
+  (fn ((ref (vec (vec help-row))) int)
+    layout))
+
+(defn layout-for (row-groups width)
+  (page-layout (unwrap-or (max (map (iter row-groups) widest-term))
+                          0)
+               width))
+
+(defn page-layout (term-width width)
+  (->layout
+    :term-width term-width
+    :description-width (max
+                         minimum-description-width
+                         (- width (len indent) term-width (len column-gap)))))
+
+(defn widest-term (rows)
+  (unwrap-or (max (map (iter rows)
+                    (fn (row) (len (:term row)))))
+             0))
+
+(type rows->text
+  (fn ((ref (vec help-row)) (ref layout))
+    string))
+
+(defn rows->text (rows layout)
+  (join (collect (map (iter rows)
+                   (fn (row) (row->text row layout))))
+        line-break))
+
+(type row->text
+  (fn ((ref help-row) (ref layout))
+    string))
+
+(defn row->text (row layout)
+  (let (lines (wrap (as-str (:description row))
+                    (:description-width layout)))
+    (if (empty? lines)
+      (str indent (:term row))
+      (described-row->text row lines layout))))
+
+(defn described-row->text (row lines layout)
+  (let (term (padded (:term row) (:term-width layout)))
+    (join (collect (map (enumerate (iter lines))
+                     (fn (entry) (row-line (ref term) entry))))
+          line-break)))
+
+(defn row-line (term entry)
+  (let-match ((pair index line) entry)
+    (str indent (term-or-blank term index) column-gap line)))
+
+(defn term-or-blank (term index)
+  (if (= index 0)
+    (clone term)
+    (spaces (len term))))
+
+(defn padded (text width)
+  (str text (spaces (- width (len text)))))
+
+(defn spaces (count)
+  (reduce (range 0 count) (str)
+    (fn (text _) (str text " "))))

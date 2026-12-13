@@ -1,0 +1,13 @@
+(use lib defcli defcommand)
+
+(defcommand tally-count "Counts.")
+
+(defcli tally "Tallies."
+  (examples "tally count")
+  (commands (count tally-count)))
+
+(export matches->tally matches->tally-count)
+
+(deftest the-commands-list-is-found-among-other-lists
+  (assert (= (:name (at (:subcommands (tally-spec)) 0))
+             "count")))
