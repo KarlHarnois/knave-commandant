@@ -64,11 +64,6 @@
     ((some name) (changed-below spec name path change))
     (none (change spec))))
 
-(type changed-below
-  (fn (command-spec (ref string) (ref (vec string))
-        (fn (command-spec) (option command-spec)))
-    (option command-spec)))
-
 (defn changed-below (spec name path change)
   (match (find (range 0 (len (:subcommands spec)))
            (fn (index)

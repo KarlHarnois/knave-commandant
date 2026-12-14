@@ -77,10 +77,6 @@
     ((page-body/rows rows) (push! groups (clone rows)))
     (_ (do))))
 
-(type sections->texts
-  (fn ((ref (vec page-section)) int)
-    (vec string)))
-
 (defn sections->texts (sections width)
   (let (layout (layout-for (ref (sections-rows sections)) width)
         texts (vec))

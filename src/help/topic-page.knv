@@ -4,14 +4,11 @@
 (use help/sections help-section->page-section
                    sections->texts)
 
-(use spec/shapes topic topic-body)
+(use spec/shapes topic-body)
 
 (export topic->page)
 
 (def section-break "\n\n")
-
-(type topic->page
-  (fn ((ref topic) int) string))
 
 (defn topic->page (found width)
   (match (:body found)
