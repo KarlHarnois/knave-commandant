@@ -1,9 +1,10 @@
 (use spec/sections ->help-section ->section-row
                    section-body)
 
-(use spec/shapes ->topic topic-body)
 (use spec/topics find-topic topic-names with-topic-section)
-(use support/fixture layout-topic page-spec site-spec words)
+
+(use support/fixture codes-topic layout-topic page-spec
+                     page-with-codes site-spec words)
 
 (defn words-of (texts)
   (collect (map (iter texts)
@@ -46,17 +47,6 @@
                   :body (section-body/rows (vec (->section-row :term (str "0")
                                                                :description (str
                                                                               "Success"))))))
-
-(defn codes-topic (sections)
-  (->topic :name (str "codes")
-           :summary (str "What each exit code means")
-           :body (topic-body/sections sections)))
-
-(defn page-with-codes ()
-  (let (page (page-spec))
-    (push! (:topics page)
-           (codes-topic (vec)))
-    page))
 
 (defn site-with-codes ()
   (assoc (site-spec)

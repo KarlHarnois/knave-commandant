@@ -1,14 +1,14 @@
 (use lib ->arg-spec ->early-exit ->help-section
-         ->section-row ->topic ->usage-failure arg-text
-         cli-error error->message matched-value option-value
+         ->section-row ->usage-failure arg-text cli-error
+         error->message matched-value option-value
          output-stream parse-line presence repetition
          section-body spec->help stop-reason switch-state
-         topic-body with-help-section with-topic-section)
+         with-help-section with-topic-section)
 
-(use support/fixture env-with no-env no-words page-spec
-                     report-spec serve-spec site-spec
-                     spec-with-args spec-with-lists
-                     spec-with-token words)
+(use support/fixture codes-topic env-with no-env no-words
+                     page-with-codes report-spec serve-spec
+                     site-spec spec-with-args
+                     spec-with-lists spec-with-token words)
 
 (defn line (spec env texts)
   (parse-line (ref spec)
@@ -333,11 +333,6 @@
                                              (->section-row :term (str "2")
                                                             :description (str "Usage error"))))))
 
-(defn codes-topic (sections)
-  (->topic :name (str "codes")
-           :summary (str "What each exit code means")
-           :body (topic-body/sections sections)))
-
 (defn site-with-topic (sections)
   (assoc (site-spec)
          :topics (vec (codes-topic sections))))
@@ -365,14 +360,12 @@
                                "  twice before it stops.")
                           (stop-reason/topic (vec (str "codes"))))))))
 
-(defn page-with-empty-topic ()
-  (let (page (page-spec))
-    (push! (:topics page)
-           (codes-topic (vec)))
-    (assoc (site-spec) :subcommands (vec page))))
+(defn site-with-empty-codes ()
+  (assoc (site-spec)
+         :subcommands (vec (page-with-codes))))
 
 (defn site-with-codes-at-run-time ()
-  (unwrap (with-topic-section (page-with-empty-topic)
+  (unwrap (with-topic-section (site-with-empty-codes)
                               (ref (words (vec "page" "codes")))
                               (exit-codes))))
 
