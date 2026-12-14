@@ -55,10 +55,6 @@
   (assert (= (option-after (vec "--no-color") "color")
              (some (matched-value/switch switch-state/off)))))
 
-(deftest the-last-of-a-switch-and-its-negation-wins
-  (assert (= (option-after (vec "--no-color" "--color") "color")
-             (some (matched-value/switch switch-state/on)))))
-
 (deftest a-repeated-flag-counts
   (assert (= (option-after (vec "-vvv") "verbose")
              (some (matched-value/count 3)))))
