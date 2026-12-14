@@ -160,6 +160,10 @@
   (assert (= (serve-line (vec "-oo"))
              (repeat-refusal "-o"))))
 
+(deftest a-switch-and-its-negation-are-a-usage-error
+  (assert (= (serve-line (vec "--color" "--no-color"))
+             (repeat-refusal "--no-color"))))
+
 (deftest a-count-option-keeps-counting
   (assert (= (option-after (vec "-vv" "--verbose") "verbose")
              (some (matched-value/count 3)))))
