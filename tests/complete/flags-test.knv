@@ -59,9 +59,4 @@
 
 (deftest a-member-switched-off-leaves-its-group-open
   (assert (= (flags-after (report-with-stdin) (vec "7" "--no-stdin"))
-             (words (vec "--text" "--file" "--quiet" "--stdin" "--help")))))
-
-(deftest a-member-switched-on-again-closes-its-group
-  (assert (= (flags-after (report-with-stdin)
-                          (vec "7" "--no-stdin" "--stdin"))
-             (words (vec "--quiet" "--help")))))
+             (words (vec "--text" "--file" "--quiet" "--help")))))

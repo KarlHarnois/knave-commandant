@@ -46,11 +46,3 @@
   (assert (= (unwrap-err (stdin-after (vec "7" "--no-stdin")))
              (cli-error/missing-one-of (words
                                          (vec "--text" "--file" "--stdin"))))))
-
-(deftest a-switch-turned-off-by-its-last-flag-is-not-given
-  (assert (= (unwrap-err (stdin-after (vec "7" "--stdin" "--no-stdin")))
-             (cli-error/missing-one-of (words
-                                         (vec "--text" "--file" "--stdin"))))))
-
-(deftest a-switch-turned-back-on-is-given
-  (assert (ok? (stdin-after (vec "7" "--no-stdin" "--stdin")))))

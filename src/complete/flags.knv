@@ -39,14 +39,8 @@
 
 (defn offered? (position option)
   (and (or (repeatable? option)
-           (not (given? position (as-str (:long option))))
-           (switched-off-member? position (as-str (:long option))))
+           (not (given? position (as-str (:long option)))))
        (not (conflicted? position option))))
-
-(defn switched-off-member? (position long)
-  (and (switched-off? position long)
-       (any? (iter (:one-of-groups (:scope position)))
-         (fn (group) (in-group? group long)))))
 
 (defn switched-off? (position long)
   (any? (iter (:switched-off position))

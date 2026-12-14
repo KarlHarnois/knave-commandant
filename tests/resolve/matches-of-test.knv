@@ -25,6 +25,28 @@
   (assert (= (resolved (vec "--port" "1" "-p" "2"))
              (err (cli-error/repeated-option (str "-p"))))))
 
+(deftest a-switch-is-given-once
+  (assert (= (resolved (vec "--open" "--open"))
+             (err (cli-error/repeated-option (str "--open"))))))
+
+(deftest a-switch-is-given-once-under-its-short-and-long-flags
+  (assert (= (resolved (vec "-o" "--open"))
+             (err (cli-error/repeated-option (str "--open"))))))
+
+(deftest a-switch-in-a-bundle-is-given-once
+  (assert (= (resolved (vec "-oo"))
+             (err (cli-error/repeated-option (str "-o"))))))
+
+(deftest a-switch-and-its-negation-are-given-once
+  (assert (= (resolved (vec "--color" "--no-color"))
+             (err (cli-error/repeated-option (str "--no-color"))))))
+
+(deftest a-count-option-repeats
+  (assert (ok? (resolved (vec "-vvv")))))
+
+(deftest a-many-option-repeats
+  (assert (ok? (resolved (vec "--tag" "a" "--tag" "b")))))
+
 (defn resolved-token (env texts)
   (let (spec (spec-with-token))
     (resolve (ref spec)
