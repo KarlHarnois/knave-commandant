@@ -65,7 +65,7 @@
   (match (find-topic spec (ref names))
     ((some found)
      (asked-help-for! scan names
-                      (step/halt (stop/topic-asked (clone (:body found))))))
+                      (step/halt (stop/topic-asked (clone found)))))
     (none (err (cli-error/unknown-command (join names " "))))))
 
 (type asked-help-for!

@@ -1,4 +1,14 @@
-(use sequence appended)
+(use sequence appended push-some!)
 
 (deftest appending-adds-the-item-at-the-end
   (assert (= (appended (vec 1 2) 3) (vec 1 2 3))))
+
+(deftest pushing-some-adds-the-value
+  (let (items (vec 1))
+    (push-some! (mut items) (some 2))
+    (assert (= items (vec 1 2)))))
+
+(deftest pushing-none-adds-nothing
+  (let (items (vec 1))
+    (push-some! (mut items) none)
+    (assert (= items (vec 1)))))

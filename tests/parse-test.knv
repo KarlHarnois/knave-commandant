@@ -3,8 +3,9 @@
 (use parse outcome)
 (use scan/walk ->topic-reply)
 
-(use support/fixture env-with no-env parse-texts parse-with
-                     site-spec spec-with-token usage-error)
+(use support/fixture env-with layout-topic no-env
+                     parse-texts parse-with site-spec
+                     spec-with-token usage-error)
 
 (defn root-after (texts)
   (match (parse-texts texts)
@@ -84,4 +85,4 @@
                          (vec "page" "help" "layout"))
              (outcome/topic (->topic-reply :path (vec (str "page")
                                                       (str "layout"))
-                                           :body (str "Each page is a folder."))))))
+                                           :topic (layout-topic))))))

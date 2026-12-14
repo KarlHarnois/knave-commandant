@@ -1,14 +1,11 @@
 (module
   "Writes a command's usage line and its help page, laid out in columns that fit a width.")
 
-(use help/columns layout-for)
-
-(use help/sections page-sections section->text
-                   sections-rows)
-
+(use help/sections page-sections sections->texts)
 (use help/prose details-section examples-section)
 (use help/terms arg-term one-of-term required-option-term)
 (use spec/shapes command-spec find-long option-required?)
+(use sequence push-some!)
 
 (export spec->help spec->usage)
 
@@ -18,18 +15,16 @@
 
 (def section-break "\n\n")
 
+(type spec->help
+  (fn ((ref command-spec) int) string))
+
 (defn spec->help (spec width)
-  (let (sections (page-sections spec)
-        layout (layout-for (ref (sections-rows (ref sections)))
-                           width)
-        texts (vec (clone (:about spec))))
+  (let (texts (vec (clone (:about spec))))
     (push-some! (mut texts) (details-section spec width))
     (push! texts (str "Usage: " (spec->usage spec)))
     (push-some! (mut texts) (examples-section spec))
-    (for-each (iter sections)
-      (fn (section)
-        (push-some! (mut texts)
-                    (section->text section (ref layout) width))))
+    (for-each (sections->texts (ref (page-sections spec)) width)
+      (fn (text) (push! texts (clone text))))
     (join texts section-break)))
 
 (type spec->usage
@@ -68,8 +63,3 @@
                   (fn (option)
                     (option-required? (deref option))))
                 required-option-term)))
-
-(defn push-some! (sections section)
-  (match section
-    ((some text) (push! sections text))
-    (none (do))))

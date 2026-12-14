@@ -10,7 +10,7 @@
         name->placeholder one-of-group option-required?
         option-spec presence repeated? repetition required?
         short-takes-value? switch-slot switch-state switch?
-        takes-value? topic value-kind value-slot)
+        takes-value? topic topic-body value-kind value-slot)
 
 (defstruct command-spec
   :name string
@@ -31,7 +31,11 @@
 (defstruct topic
   :name string
   :summary string
-  :body string)
+  :body topic-body)
+
+(defenum topic-body
+  (text string)
+  (sections (vec help-section)))
 
 (defstruct arg-spec
   :name string

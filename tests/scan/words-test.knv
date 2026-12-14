@@ -2,7 +2,10 @@
 (use scan/hits stop)
 (use scan/state ->scan step)
 (use scan/words scan-word!)
-(use support/fixture page-spec serve-spec site-spec words)
+
+(use support/fixture layout-topic page-spec serve-spec
+                     site-spec words)
+
 (use scan/tokens words->tokens)
 
 (defn descended-name (texts)
@@ -55,8 +58,7 @@
 
 (deftest help-with-a-topic-name-asks-for-the-topic
   (assert (= (word-step (page-spec) (vec "help" "layout"))
-             (ok (step/halt (stop/topic-asked (str
-                                                "Each page is a folder.")))))))
+             (ok (step/halt (stop/topic-asked (layout-topic)))))))
 
 (deftest help-with-a-topic-name-records-it-in-the-path
   (assert (= (word-path (page-spec) (vec "help" "layout"))

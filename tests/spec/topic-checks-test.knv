@@ -1,4 +1,4 @@
-(use spec/shapes ->topic)
+(use spec/shapes ->topic topic-body)
 (use spec/spec-error spec-error)
 (use spec/topic-checks check-topics)
 
@@ -8,7 +8,7 @@
 (defn topic-named (name)
   (->topic :name (str name)
            :summary (str "")
-           :body (str "")))
+           :body (topic-body/sections (vec))))
 
 (defn page-with-topic (name)
   (let (spec (page-spec))

@@ -1,11 +1,11 @@
 (module
-  "Finds a command's subcommands, and the spec in effect after a path of them, with the parent's options carried down as global options. Adds a help section to the command at a path.")
+  "Finds a command's subcommands, and the spec in effect after a path of them, with the parent's options carried down as global options. Changes the command at a path, as adding a help section to it does.")
 
 (use spec/sections help-section)
 (use spec/shapes command-spec)
 
-(export descended find-subcommand spec-at subcommand-names
-        subcommands? with-help-section)
+(export changed-at descended find-subcommand spec-at
+        subcommand-names subcommands? with-help-section)
 
 (defn subcommands? (spec)
   (not (empty? (:subcommands spec))))
@@ -45,30 +45,39 @@
     (option command-spec)))
 
 (defn with-help-section (spec path section)
-  (match (first path)
-    ((some name) (with-section-below spec name path section))
-    (none (some (pushed-section spec section)))))
+  (changed-at spec path
+    (fn (command)
+      (some (pushed-section command (clone section))))))
 
 (defn pushed-section (spec section)
   (let (changed spec)
     (push! (:sections changed) section)
     changed))
 
-(type with-section-below
-  (fn (command-spec (ref string)
-                    (ref (vec string))
-                    help-section)
+(type changed-at
+  (fn (command-spec (ref (vec string))
+        (fn (command-spec) (option command-spec)))
     (option command-spec)))
 
-(defn with-section-below (spec name path section)
+(defn changed-at (spec path change)
+  (match (first path)
+    ((some name) (changed-below spec name path change))
+    (none (change spec))))
+
+(type changed-below
+  (fn (command-spec (ref string) (ref (vec string))
+        (fn (command-spec) (option command-spec)))
+    (option command-spec)))
+
+(defn changed-below (spec name path change)
   (match (find (range 0 (len (:subcommands spec)))
            (fn (index)
              (= (:name (at (:subcommands spec) (deref index)))
                 name)))
     ((some index)
-     (map-some (with-help-section (clone (at (:subcommands spec) index))
-                                  (ref (rest-of path))
-                                  section)
+     (map-some (changed-at (clone (at (:subcommands spec) index))
+                           (ref (rest-of path))
+                           change)
                (fn (changed) (replaced-subcommand spec index changed))))
     (none none)))
 

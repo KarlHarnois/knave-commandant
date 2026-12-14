@@ -1,5 +1,5 @@
-(use spec/commands descended find-subcommand spec-at
-                   subcommand-names subcommands?
+(use spec/commands changed-at descended find-subcommand
+                   spec-at subcommand-names subcommands?
                    with-help-section)
 
 (use spec/sections ->help-section section-body)
@@ -92,4 +92,19 @@
   (assert (= (with-help-section (site-spec)
                                 (ref (names (vec "page" "bogus")))
                                 (notes-section))
+             none)))
+
+(deftest a-change-applies-to-the-command-at-the-path
+  (assert (= (map-some (changed-at (site-spec) (ref (names (vec "page" "add")))
+                         (fn (command)
+                           (some (assoc command :about (str "Changed.")))))
+                       (fn (spec)
+                         (map-some (spec-at (ref spec)
+                                            (ref (names (vec "page" "add"))))
+                                   (fn (found) (clone (:about found))))))
+             (some (some (str "Changed."))))))
+
+(deftest a-change-that-refuses-changes-nothing
+  (assert (= (changed-at (site-spec) (ref (names (vec "page")))
+               (fn (_) none))
              none)))

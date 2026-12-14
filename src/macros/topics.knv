@@ -1,11 +1,11 @@
 (module
-  "Reads the `(topics ...)` list of a `defcli` and writes the spec of each help topic.")
+  "Reads the `(topics ...)` list of a `defcli` and writes the spec of each help topic: one with a body prints it as written, and one without takes help sections at run time.")
 
 (use code bool-not empty? fail first list list? nth prepend
           rest string? symbol-name symbol?)
 
 (use macros/named-lists named-list-items)
-(use spec/shapes ->topic)
+(use spec/shapes ->topic topic-body)
 
 (export topics-form)
 
@@ -24,15 +24,21 @@
   (fn (entry)
     (template (->topic :name (str (unquote (symbol-name (first entry))))
                        :summary (str (unquote (nth entry 1)))
-                       :body (str (unquote (nth entry 2)))))))
+                       :body (unquote (body-form (rest (rest entry))))))))
+
+(def body-form
+  (fn (body)
+    (if (empty? body)
+      (template (topic-body/sections (vec)))
+      (template (topic-body/text (str (unquote (first body))))))))
 
 (def checked-topic
   (fn (entry)
     (if (topic-shaped? entry)
       entry
-      (fail "a topic is a name, a summary and a body"
+      (fail "a topic is a name, a summary and an optional body"
         entry
-        "write it as `(name \"summary\" \"body\")`"))))
+        "write it as `(name \"summary\" \"body\")`, or as `(name \"summary\")` to add its sections at run time"))))
 
 (def topic-shaped?
   (fn (entry)
@@ -42,6 +48,11 @@
       ((bool-not (symbol? (first entry))) false)
       ((empty? (rest entry)) false)
       ((bool-not (string? (nth entry 1))) false)
-      ((empty? (rest (rest entry))) false)
-      ((bool-not (string? (nth entry 2))) false)
-      (else (empty? (rest (rest (rest entry))))))))
+      (else (optional-body? (rest (rest entry)))))))
+
+(def optional-body?
+  (fn (body)
+    (cond
+      ((empty? body) true)
+      ((bool-not (string? (first body))) false)
+      (else (empty? (rest body))))))

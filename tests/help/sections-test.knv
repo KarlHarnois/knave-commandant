@@ -1,7 +1,8 @@
 (use help/columns ->layout)
 (use help/rows ->help-row)
 
-(use help/sections page-sections section->text
+(use help/sections help-section->page-section page-sections
+                   section->text sections->texts
                    sections-rows)
 
 (use spec/sections ->help-section ->section-row
@@ -79,3 +80,17 @@
                         40)
                  4)
              (some (str "Notes:\n  First.\n\n  Second.")))))
+
+(deftest a-program-section-becomes-a-page-section-with-its-title
+  (assert (= (section->text (ref (help-section->page-section (ref (notes "a"))))
+                            (ref (->layout :term-width 4 :description-width 30))
+                            40)
+             (some (str "Notes:\n  a")))))
+
+(deftest the-texts-of-sections-share-one-layout-and-skip-empty-ones
+  (assert (= (sections->texts (ref (page-sections (ref (spec-with-sections (vec
+                                                                             (refusals))))))
+                              80)
+             (vec (str "Arguments:\n  <FILE>      The file to copy")
+                  (str "Options:\n  -h, --help  Print help")
+                  (str "Refusals:\n  3           The item is missing")))))

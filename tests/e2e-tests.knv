@@ -1,13 +1,14 @@
 (use lib ->arg-spec ->early-exit ->help-section
-         ->section-row ->usage-failure arg-text cli-error
-         error->message matched-value option-value
+         ->section-row ->topic ->usage-failure arg-text
+         cli-error error->message matched-value option-value
          output-stream parse-line presence repetition
          section-body spec->help stop-reason switch-state
-         with-help-section)
+         topic-body with-help-section with-topic-section)
 
-(use support/fixture env-with no-env no-words report-spec
-                     serve-spec site-spec spec-with-args
-                     spec-with-lists spec-with-token words)
+(use support/fixture env-with no-env no-words page-spec
+                     report-spec serve-spec site-spec
+                     spec-with-args spec-with-lists
+                     spec-with-token words)
 
 (defn line (spec env texts)
   (parse-line (ref spec)
@@ -323,3 +324,64 @@
              (err (answer (str "Each page is a folder.")
                           (stop-reason/topic (vec (str "page")
                                                   (str "layout"))))))))
+
+(defn exit-codes ()
+  (->help-section :title (str "Codes")
+                  :body (section-body/rows (vec
+                                             (->section-row :term (str "0")
+                                                            :description (str "Success"))
+                                             (->section-row :term (str "2")
+                                                            :description (str "Usage error"))))))
+
+(defn codes-topic (sections)
+  (->topic :name (str "codes")
+           :summary (str "What each exit code means")
+           :body (topic-body/sections sections)))
+
+(defn site-with-topic (sections)
+  (assoc (site-spec)
+         :topics (vec (codes-topic sections))))
+
+(deftest help-with-a-topic-of-rows-prints-them-in-columns
+  (assert (= (line (site-with-topic (vec (exit-codes)))
+                   (no-env)
+                   (vec "help" "codes"))
+             (err (answer (str "What each exit code means\n\n"
+                               "Codes:\n" "  0  Success\n"
+                               "  2  Usage error")
+                          (stop-reason/topic (vec (str "codes"))))))))
+
+(defn retries ()
+  (->help-section :title (str "Retries")
+                  :body (section-body/prose (str "A failed build retries twice before it stops."))))
+
+(deftest help-with-a-topic-of-prose-wraps-it-to-the-columns
+  (assert (= (line (site-with-topic (vec (retries)))
+                   (env-with "COLUMNS" "24")
+                   (vec "help" "codes"))
+             (err (answer (str "What each exit code means\n\n"
+                               "Retries:\n"
+                               "  A failed build retries\n"
+                               "  twice before it stops.")
+                          (stop-reason/topic (vec (str "codes"))))))))
+
+(defn page-with-empty-topic ()
+  (let (page (page-spec))
+    (push! (:topics page)
+           (codes-topic (vec)))
+    (assoc (site-spec) :subcommands (vec page))))
+
+(defn site-with-codes-at-run-time ()
+  (unwrap (with-topic-section (page-with-empty-topic)
+                              (ref (words (vec "page" "codes")))
+                              (exit-codes))))
+
+(deftest a-topic-given-its-sections-at-run-time-prints-them
+  (assert (= (line (site-with-codes-at-run-time)
+                   (no-env)
+                   (vec "help" "page" "codes"))
+             (err (answer (str "What each exit code means\n\n"
+                               "Codes:\n" "  0  Success\n"
+                               "  2  Usage error")
+                          (stop-reason/topic (vec (str "page")
+                                                  (str "codes"))))))))

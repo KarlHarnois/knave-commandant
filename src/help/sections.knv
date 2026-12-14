@@ -1,15 +1,17 @@
 (module
   "Gathers the titled sections of a help page that follow its usage line, the built-in ones and the program's own, and writes each one.")
 
-(use help/columns layout rows->text)
+(use help/columns layout layout-for rows->text)
 
 (use help/rows ->help-row arg-rows command-rows help-row
                option-rows topic-rows)
 
 (use help/wrap wrap)
+(use sequence push-some!)
 (use spec/sections help-section section-body section-row)
 
-(export page-section page-sections section->text
+(export help-section->page-section page-section
+        page-sections section->text sections->texts
         sections-rows)
 
 (def indent "  ")
@@ -31,17 +33,17 @@
                       (rows-section "Options" (option-rows spec))))
     (for-each (iter (:sections spec))
       (fn (section)
-        (push! sections (program-section section))))
+        (push! sections (help-section->page-section section))))
     sections))
 
 (defn rows-section (title rows)
   (->page-section :title (str title)
                   :body (page-body/rows rows)))
 
-(type program-section
+(type help-section->page-section
   (fn ((ref help-section)) page-section))
 
-(defn program-section (section)
+(defn help-section->page-section (section)
   (->page-section :title (clone (:title section))
                   :body (program-body (:body section))))
 
@@ -74,6 +76,19 @@
   (match body
     ((page-body/rows rows) (push! groups (clone rows)))
     (_ (do))))
+
+(type sections->texts
+  (fn ((ref (vec page-section)) int)
+    (vec string)))
+
+(defn sections->texts (sections width)
+  (let (layout (layout-for (ref (sections-rows sections)) width)
+        texts (vec))
+    (for-each (iter sections)
+      (fn (section)
+        (push-some! (mut texts)
+                    (section->text section (ref layout) width))))
+    texts))
 
 (type section->text
   (fn ((ref page-section) (ref layout) int)
