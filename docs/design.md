@@ -69,7 +69,8 @@ subcommands. `(parse-line spec env words)` returns the matches
 or an `early-exit`: the text to print, the stream to print it on and
 the exit code. Nothing in this layer reads the process, so every case
 is a plain test. Programs that build their command line at run time use
-this layer directly.
+this layer directly, and `with-help-section` and `with-topic-section`
+add help sections to a spec value before it is parsed.
 
 **Layer 2: `defcommand` and `defcli` bind typed names.** One declaration
 gives a struct with a typed field per parameter, the spec and the
@@ -96,7 +97,7 @@ which is all `parse-args` adds.
 | `resolve/` | what was found to matches: arguments, defaults, env vars, conflicts |
 | `values/` | matches to typed values, with the function that reads one text of each type |
 | `errors/` | the usage errors, their report and the "similar name" tips |
-| `help/` | the usage line and the help page |
+| `help/` | the usage line, the help page and the page of a help topic |
 | `complete/` | what can complete the word under the cursor, and the bash script that asks |
 | `macros/` | `defcommand`, `defcli`, `defchoice` |
 
@@ -211,7 +212,7 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
 19. **A group can hold help topics.** A topic is a name, a one-line
     summary and a body, in the spec's `:topics`. The group's help lists
     them under `Topics:` in the same columns as its commands, and
-    `help <topic>` prints the body on stdout with exit 0, as an
+    `help <topic>` prints the topic's page on stdout with exit 0, as an
     `early-exit` whose reason is `topic` with the path. Like a command,
     a topic of a nested group is reached as `help <group> <topic>`.
     `help <word>`
@@ -251,6 +252,24 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     names it once and the macro needs no cross-references.
 22. **A switch is given at most once.** `-xx` and `--x --no-x` are
     `repeated-option`, so the last flag never wins silently.
+23. **A topic's page is its text, or its summary then help sections.**
+    A topic's `:body` is a `topic-body`: `text`, printed as written,
+    or `sections`, a vector of the same `help-section` values a command
+    page takes. A sections page prints the summary line, then each
+    section through `help/sections.knv`, so rows share one term column,
+    and rows and prose wrap to `COLUMNS` with the indent of a command
+    page. A text page keeps the output of a topic before sections
+    existed, byte for byte, so no program's help changes. In `defcli`,
+    `(name "summary" "body")` writes a text topic and `(name "summary")`
+    a sections topic with no sections yet. A program adds them at run
+    time with `with-topic-section`, at the words `help` takes, as
+    `with-help-section` adds sections to a command. A text topic takes
+    no section, and `with-topic-section` returns `none` for it, as for
+    words that name no topic: appending a section to prose written for
+    a whole page would print a page nobody wrote. There is no static
+    form for sections in `defcli`: rows such as exit codes come from
+    the program's own data, and a second grammar for sections would
+    copy the one that values already have.
 
 ## 6. Limits from the compiler
 

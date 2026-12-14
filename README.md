@@ -26,6 +26,32 @@ A [Knave](https://github.com/knave-lang/knave) library for building command line
 
 See [examples/](examples) for groups of commands, choices and every kind of parameter.
 
+### Help topics
+
+A `defcli` can list help topics, which `help <topic>` prints. A topic with a body prints the body as written. A topic without a body prints its summary, then the help sections the program adds at run time with `with-topic-section`. A section of rows lines up in columns like the Options section of a command's help.
+
+```clj
+(defcli site "Builds and serves a static site."
+  (commands build serve)
+  (topics (layout "How the site folder is laid out"
+                  "Each page is a folder under `pages/`.")
+          (exit-codes "What each exit code means")))
+
+(defn exit-codes ()
+  (->help-section :title (str "Codes")
+                  :body (section-body/rows
+                          (vec (->section-row :term (str "0") :description (str "Done"))
+                               (->section-row :term (str "2") :description (str "The command line was wrong"))))))
+
+(defn main ()
+  (prn (parse-args site (unwrap-or (with-topic-section (site-spec)
+                                                       (ref (vec (str "exit-codes")))
+                                                       (exit-codes))
+                                   (site-spec)))))
+```
+
+[examples/site](examples/site/src/main.knv) shows both kinds of topic.
+
 ## Development
 
 ```sh
