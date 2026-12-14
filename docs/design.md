@@ -23,7 +23,7 @@ everything in the "default" column without the author writing anything.
 | End of options | `--` ends option parsing, `-` is a positional meaning stdin | default |
 | Ordering | options may come before or after positionals | default |
 | Booleans | `--color` on, `--no-color` off when the default is on | default for switches whose default is true |
-| Repeats | `-vvv` counts, `--tag a --tag b` and `--tag a,b` collect, `<FILE>...` repeats. A switch or a single-value option given twice, `--x --no-x` included, is a usage error | `count` and `(vec t)` types, `:delimiter` |
+| Repeats | `-vvv` counts, `--tag a --tag b` and `--tag a,b` collect, `<FILE>...` repeats, any other option given twice is a usage error | `count` and `(vec t)` types, `:delimiter` |
 | Conflicts | two options that cannot be given together are a usage error | `:conflicts-with` per option |
 | One of | a set of options of which exactly one must be given, shown as `(--a <A> \| --b <B>)` in the usage line | `(one-of a b)` per command |
 | Placeholders | values in capitals, as in `--port <PORT>` and `[PATH]` | default |
@@ -249,12 +249,8 @@ file, and `tests/e2e-tests.knv` goes through the public interface.
     with subcommands, where no command line is checked against it. A
     group lives on the command and not on each option, so one list
     names it once and the macro needs no cross-references.
-22. **A switch is given at most once, like a single-value option.**
-    `--json --json`, `-j --json`, `-jj` and `--color --no-color` are
-    each the usage error `repeated-option`, naming the second flag
-    written. Only a `count` or a list option repeats. A repeated switch
-    is most often a mistake in a script, and accepting `--x --no-x`
-    would make the last flag win silently.
+22. **A switch is given at most once.** `-xx` and `--x --no-x` are
+    `repeated-option`, so the last flag never wins silently.
 
 ## 6. Limits from the compiler
 
