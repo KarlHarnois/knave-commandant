@@ -1,11 +1,14 @@
-(use spec/shapes ->topic)
-(use spec/topics find-topic topic-names)
-(use support/fixture page-spec site-spec words)
+(use spec/sections ->help-section ->section-row
+                   section-body)
 
-(defn layout-topic ()
-  (->topic :name (str "layout")
-           :summary (str "How pages are laid out")
-           :body (str "Each page is a folder.")))
+(use spec/topics find-topic topic-names with-topic-section)
+
+(use support/fixture codes-topic layout-topic page-spec
+                     page-with-codes site-spec words)
+
+(defn words-of (texts)
+  (collect (map (iter texts)
+             (fn (text) (str (deref text))))))
 
 (deftest a-group-lists-its-topic-names
   (assert (= (topic-names (ref (page-spec)))
@@ -37,4 +40,60 @@
 (deftest no-words-find-no-topic
   (assert (= (find-topic (ref (page-spec))
                          (ref (words (the (vec (ref str)) (vec)))))
+             none)))
+
+(defn codes-section ()
+  (->help-section :title (str "Codes")
+                  :body (section-body/rows (vec (->section-row :term (str "0")
+                                                               :description (str
+                                                                              "Success"))))))
+
+(defn site-with-codes ()
+  (assoc (site-spec)
+         :subcommands (vec (page-with-codes))))
+
+(deftest a-section-joins-the-topic-the-words-name
+  (assert (= (then-some (with-topic-section (page-with-codes)
+                                            (ref (words-of (vec "codes")))
+                                            (codes-section))
+                        (fn (spec)
+                          (find-topic (ref spec)
+                                      (ref (words (vec "codes"))))))
+             (some (codes-topic (vec (codes-section)))))))
+
+(deftest a-section-joins-a-topic-of-a-nested-group
+  (assert (= (then-some (with-topic-section (site-with-codes)
+                                            (ref (words-of (vec "page"
+                                                                "codes")))
+                                            (codes-section))
+                        (fn (spec)
+                          (find-topic (ref spec)
+                                      (ref (words (vec "page" "codes"))))))
+             (some (codes-topic (vec (codes-section)))))))
+
+(deftest a-section-leaves-the-other-topics-alone
+  (assert (= (then-some (with-topic-section (page-with-codes)
+                                            (ref (words-of (vec "codes")))
+                                            (codes-section))
+                        (fn (spec)
+                          (find-topic (ref spec)
+                                      (ref (words (vec "layout"))))))
+             (some (layout-topic)))))
+
+(deftest a-topic-written-as-text-takes-no-section
+  (assert (= (with-topic-section (page-spec)
+                                 (ref (words-of (vec "layout")))
+                                 (codes-section))
+             none)))
+
+(deftest words-that-name-no-topic-add-nothing
+  (assert (= (with-topic-section (page-with-codes)
+                                 (ref (words-of (vec "bogus")))
+                                 (codes-section))
+             none)))
+
+(deftest no-words-add-nothing
+  (assert (= (with-topic-section (page-with-codes)
+                                 (ref (words-of (the (vec (ref str)) (vec))))
+                                 (codes-section))
              none)))

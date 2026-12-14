@@ -1,0 +1,25 @@
+(module
+  "Writes the page `help <topic>` prints: a topic's text as written, or its summary then its sections, laid out as on a command's help page.")
+
+(use help/sections help-section->page-section
+                   sections->texts)
+
+(use spec/shapes topic-body)
+
+(export topic->page)
+
+(def section-break "\n\n")
+
+(defn topic->page (found width)
+  (match (:body found)
+    ((topic-body/text text) (clone text))
+    ((topic-body/sections sections)
+     (sections-page (clone (:summary found)) sections width))))
+
+(defn sections-page (summary sections width)
+  (let (texts (vec summary))
+    (for-each (sections->texts (ref (collect (map (iter sections)
+                                                  help-section->page-section)))
+                               width)
+              (fn (text) (push! texts (clone text))))
+    (join texts section-break)))

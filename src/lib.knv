@@ -26,6 +26,7 @@
                    section-body section-row)
 
 (use spec/spec-error spec-error spec-error->message)
+(use spec/topics with-topic-section)
 (use spec/validate validate-spec)
 
 (use spec/shapes ->arg-spec ->command-spec ->list-slot
@@ -33,7 +34,7 @@
                  ->topic ->value-slot arg-spec command-spec
                  list-slot one-of-group option-spec presence
                  repetition switch-slot switch-state topic
-                 value-kind value-slot)
+                 topic-body value-kind value-slot)
 
 (export ->arg-spec ->command-spec ->early-exit ->env
         ->env-var ->help-section ->invalid-text ->list-slot
@@ -49,5 +50,6 @@
         process-env repetition run run-with section-body
         section-row spec->help spec->usage spec-error
         spec-error->message stop-reason switch-slot
-        switch-state topic usage-failure validate-spec
-        value-kind value-slot with-help-section)
+        switch-state topic topic-body usage-failure
+        validate-spec value-kind value-slot
+        with-help-section with-topic-section)

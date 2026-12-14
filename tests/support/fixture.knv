@@ -8,16 +8,17 @@
 (use lib ->arg-spec ->command-spec ->env ->env-var
          ->list-slot ->one-of-group ->option-spec
          ->switch-slot ->topic ->value-slot presence
-         repetition switch-state value-kind)
+         repetition switch-state topic-body value-kind)
 
 (use parse outcome parse)
 
-(export arg-named command-spec-named env-with no-env
-        no-words page-spec parse-texts parse-with
-        repeated-arg report-spec scanned-texts serve-spec
-        site-spec spec-choosing spec-requiring
-        spec-with-args spec-with-choices spec-with-lists
-        spec-with-token usage-error words)
+(export arg-named codes-topic command-spec-named env-with
+        layout-topic no-env no-words page-spec
+        page-with-codes parse-texts parse-with repeated-arg
+        report-spec scanned-texts serve-spec site-spec
+        spec-choosing spec-requiring spec-with-args
+        spec-with-choices spec-with-lists spec-with-token
+        usage-error words)
 
 (defn parse-texts (texts)
   (parse-with (serve-spec) (no-env) texts))
@@ -218,11 +219,25 @@
                   :subcommands (vec (command-spec-named "add" "Adds a page.")
                                     (command-spec-named "list"
                                                         "Lists the pages."))
-                  :topics (vec (->topic :name (str "layout")
-                                        :summary (str "How pages are laid out")
-                                        :body (str "Each page is a folder.")))
+                  :topics (vec (layout-topic))
                   :sections (vec)
                   :one-of-groups (vec)))
+
+(defn layout-topic ()
+  (->topic :name (str "layout")
+           :summary (str "How pages are laid out")
+           :body (topic-body/text (str "Each page is a folder."))))
+
+(defn codes-topic (sections)
+  (->topic :name (str "codes")
+           :summary (str "What each exit code means")
+           :body (topic-body/sections sections)))
+
+(defn page-with-codes ()
+  (let (page (page-spec))
+    (push! (:topics page)
+           (codes-topic (vec)))
+    page))
 
 (defn finished-scan-of (end)
   (match end

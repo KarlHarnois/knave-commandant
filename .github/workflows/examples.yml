@@ -40,6 +40,10 @@ jobs:
         if: matrix.example == 'site'
         working-directory: examples/${{ matrix.example }}
         run: knave run -- page add --help | grep -q '^Refusals:$'
+      - name: Print a help topic of rows added at run time
+        if: matrix.example == 'site'
+        working-directory: examples/${{ matrix.example }}
+        run: knave run -- help exit-codes | grep -q '^  0  The command did what it was asked$'
       - name: Refuse a command line without its required choice
         if: matrix.example == 'site'
         working-directory: examples/${{ matrix.example }}

@@ -1,0 +1,1 @@
+- Keep README.md terse: what the library does, how to install it, one usage example, and the development checks. NEVER add a README section for a single feature.

@@ -30,7 +30,9 @@
   "Defines a program whose first word picks one of its commands, each a
   `defcommand` or another `defcli`. Its options are global: every command
   takes them, before or after the command's name. `(topics (name \"summary\"
-  \"body\") ...)` adds help topics, which `help name` prints."
+  \"body\") ...)` adds help topics, which `help name` prints. A topic
+  written `(name \"summary\")` takes its help sections at run time, from
+  `with-topic-section`."
   (cli-forms name
              (reject-one-of parts)
              (options-of parts)

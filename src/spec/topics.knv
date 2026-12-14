@@ -1,10 +1,12 @@
 (module
-  "Finds the help topics of a group, which `help <topic>` prints, also under the group that the words before the topic name.")
+  "Finds the help topics of a group, which `help <topic>` prints, also under the group that the words before the topic name. Adds a help section to the page of one.")
 
-(use spec/commands spec-at)
-(use spec/shapes command-spec topic)
+(use sequence appended)
+(use spec/commands changed-at spec-at)
+(use spec/sections help-section)
+(use spec/shapes command-spec topic topic-body)
 
-(export find-topic topic-names)
+(export find-topic topic-names with-topic-section)
 
 (type topic-names
   (fn ((ref command-spec)) (vec string)))
@@ -49,3 +51,47 @@
               (fn (found)
                 (= (as-str (:name found)) name)))
             clone))
+
+(type with-topic-section
+  (fn (command-spec (ref (vec string)) help-section)
+    (option command-spec)))
+
+(defn with-topic-section (spec names section)
+  (match (last names)
+    ((some name)
+     (changed-at spec (ref (group-words names))
+       (fn (group)
+         (with-section-in-topic group (as-str name) (clone section)))))
+    (none none)))
+
+(defn with-section-in-topic (group name section)
+  (map-some (then-some (named-topic (ref group) name)
+              (fn (found)
+                (topic-with-section found (clone section))))
+            (fn (changed) (replaced-topic group changed))))
+
+(type topic-with-section
+  (fn ((ref topic) help-section)
+    (option topic)))
+
+(defn topic-with-section (found section)
+  (match (:body found)
+    ((topic-body/sections sections)
+     (some (assoc (clone found)
+                  :body (topic-body/sections (appended (clone sections)
+                                                       section)))))
+    ((topic-body/text _) none)))
+
+(defn replaced-topic (group changed)
+  (let (topics (collect (map (iter (:topics group))
+                          (fn (found)
+                            (same-name-or-kept found (ref changed))))))
+    (assoc group :topics topics)))
+
+(type same-name-or-kept
+  (fn ((ref topic) (ref topic)) topic))
+
+(defn same-name-or-kept (found changed)
+  (if (= (:name found) (:name changed))
+    (clone changed)
+    (clone found)))

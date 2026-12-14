@@ -1,0 +1,73 @@
+(use help/topic-page topic->page)
+
+(use spec/sections ->help-section ->section-row
+                   section-body)
+
+(use spec/shapes ->topic topic-body)
+
+(defn row (term description)
+  (->section-row :term (str term)
+                 :description (str description)))
+
+(defn codes ()
+  (->help-section :title (str "Codes")
+                  :body (section-body/rows (vec (row "0" "Success")
+                                                (row "2" "Usage error")))))
+
+(defn refusals ()
+  (->help-section :title (str "Refusals")
+                  :body (section-body/rows (vec (row "taken"
+                                                     "The name is taken")))))
+
+(defn notes (text)
+  (->help-section :title (str "Notes")
+                  :body (section-body/prose (str text))))
+
+(defn topic-of (body)
+  (->topic :name (str "exit-codes")
+           :summary (str "What each exit code means")
+           :body body))
+
+(defn sections-page (sections width)
+  (topic->page (ref (topic-of (topic-body/sections sections)))
+               width))
+
+(deftest a-text-topic-prints-its-text-as-written
+  (assert (= (topic->page (ref (topic-of (topic-body/text (str "A long line stays whole."))))
+                          10)
+             "A long line stays whole.")))
+
+(deftest a-sections-topic-prints-its-summary-then-its-rows
+  (assert (= (sections-page (vec (codes)) 80)
+             (str "What each exit code means\n\n" "Codes:\n"
+                  "  0  Success\n" "  2  Usage error"))))
+
+(deftest every-rows-section-of-a-topic-shares-the-term-column
+  (assert (= (sections-page (vec (codes) (refusals))
+                            80)
+             (str "What each exit code means\n\n" "Codes:\n"
+                  "  0      Success\n"
+                  "  2      Usage error\n\n" "Refusals:\n"
+                  "  taken  The name is taken"))))
+
+(deftest a-prose-section-of-a-topic-wraps-to-the-width
+  (assert (= (sections-page (vec (notes "one two three four")) 12)
+             (str "What each exit code means\n\n" "Notes:\n"
+                  "  one two\n" "  three four"))))
+
+(deftest a-long-description-wraps-under-its-own-column
+  (assert (= (sections-page (vec (codes)
+                                 (notes "x")
+                                 (->help-section :title (str "More")
+                                                 :body (section-body/rows
+                                                         (vec (row "9"
+                                                                   "one two three four five six seven")))))
+                            25)
+             (str "What each exit code means\n\n" "Codes:\n"
+                  "  0  Success\n" "  2  Usage error\n\n"
+                  "Notes:\n" "  x\n\n" "More:\n"
+                  "  9  one two three four\n"
+                  "     five six seven"))))
+
+(deftest a-topic-without-sections-prints-its-summary
+  (assert (= (sections-page (vec) 80) "What each exit code means")))

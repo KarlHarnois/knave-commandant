@@ -1,7 +1,7 @@
 (use spec/arg-order order-error)
 
 (use spec/shapes ->arg-spec ->option-spec ->topic presence
-                 repetition value-kind)
+                 repetition topic-body value-kind)
 
 (use support/fixture command-spec-named page-spec serve-spec
                      site-spec spec-with-lists)
@@ -103,7 +103,7 @@
     (push! (:topics page)
            (->topic :name (str "add")
                     :summary (str "")
-                    :body (str "")))
+                    :body (topic-body/sections (vec))))
     (assert (= (unwrap-err (validate-spec
                              (ref (assoc (site-spec) :subcommands (vec page)))))
                (spec-error/topic-names-command (str "add"))))))

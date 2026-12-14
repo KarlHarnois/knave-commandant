@@ -1,7 +1,12 @@
 (module
-  "Builds vectors without mutating the one it is given.")
+  "Builds vectors: one without mutating the one it is given, and one from the values that are present.")
 
-(export appended)
+(export appended push-some!)
 
 (defn appended (items item)
   (let (all items) (push! all item) all))
+
+(defn push-some! (items item)
+  (match item
+    ((some value) (push! items value))
+    (none (do))))

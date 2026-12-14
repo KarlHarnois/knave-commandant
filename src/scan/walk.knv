@@ -7,7 +7,7 @@
 (use scan/items item token->items)
 (use scan/options scan-assignment! scan-flag!)
 (use scan/state ->scan scan step)
-(use spec/shapes command-spec)
+(use spec/shapes command-spec topic)
 (use scan/tokens token)
 (use scan/words scan-word!)
 
@@ -26,7 +26,7 @@
 
 (defstruct topic-reply
   :path (vec string)
-  :body string)
+  :topic topic)
 
 (defn scan-tokens (spec tokens)
   (let (scan (->scan :path (vec)
@@ -42,8 +42,8 @@
   (match stop
     (finished (scan-end/scanned (->finished-scan :scan scan :spec final)))
     (help-asked (scan-end/help (clone (:path scan))))
-    ((topic-asked body)
-     (scan-end/topic (->topic-reply :path (clone (:path scan)) :body body)))
+    ((topic-asked found)
+     (scan-end/topic (->topic-reply :path (clone (:path scan)) :topic found)))
     ((version-asked text) (scan-end/version text))))
 
 (defn walk! (root tokens scan)

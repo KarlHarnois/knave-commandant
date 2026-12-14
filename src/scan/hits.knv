@@ -7,7 +7,7 @@
                    find-builtin-long find-builtin-short)
 
 (use spec/shapes command-spec find-long find-short
-                 option-spec switch?)
+                 option-spec switch? topic)
 
 (export builtin find-hit hit negation-prefix stop)
 
@@ -16,7 +16,7 @@
 (defenum stop
   finished
   help-asked
-  (topic-asked string)
+  (topic-asked topic)
   (version-asked string))
 
 (defenum hit
