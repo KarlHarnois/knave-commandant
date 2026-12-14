@@ -82,25 +82,17 @@
 
 (defn after-flag (position flag)
   (match (find-hit (ref (:scope position)) flag)
-    ((some (hit/direct option))
-     (after-option (switched-on position (ref option)) option))
+    ((some (hit/direct option)) (after-option position option))
     ((some (hit/negation option))
      (switched-off (with-given position (ref option))
                    (ref option)))
     (none position)))
 
 (defn switched-off (position option)
-  (let (next (switched-on position option))
+  (let (next position)
     (push! (:switched-off next)
            (clone (:long option)))
     next))
-
-(defn switched-on (position option)
-  (let (still-off (collect (map (filter (iter (:switched-off position))
-                                  (fn (name)
-                                    (not= (deref name) (:long option))))
-                                clone)))
-    (assoc position :switched-off still-off)))
 
 (type after-assignment
   (fn (position (ref flag)) position))
