@@ -1,5 +1,5 @@
 (module
-  "Turns a scan into matches: fills each argument, checks that a single-value option is given once, that no conflict and each required choice holds, and settles each option.")
+  "Turns a scan into matches: fills each argument, checks that a switch or a single-value option is given once, that no conflict and each required choice holds, and settles each option.")
 
 (use resolve/args resolve-args)
 (use resolve/one-of check-one-of-given)
@@ -43,16 +43,18 @@
     (none (ok (do)))))
 
 (defn repeated? (option occurrences)
-  (and (single-value? option)
+  (and (given-at-most-once? option)
        (> (len (given option occurrences)) 1)))
 
 (defn given (option occurrences)
   (occurrences-named occurrences (as-str (:long option))))
 
-(defn single-value? (option)
+(defn given-at-most-once? (option)
   (match (:value option)
+    ((switch _) true)
     ((one _) true)
-    (_ false)))
+    (count false)
+    ((many _) false)))
 
 (defn second-written (option occurrences)
   (clone (:written (at (given option occurrences) 1))))

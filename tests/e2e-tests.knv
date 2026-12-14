@@ -141,6 +141,33 @@
   (assert (= (option-after (vec "--no-color") "color")
              (some (matched-value/switch switch-state/off)))))
 
+(defn repeat-refusal (written)
+  (err (refusal (str "error: option `" written
+                     "` is given more than once\n\n"
+                     "Usage: serve [OPTIONS] [ROOT]\n\n"
+                     "For more information, try `serve --help`.")
+                (cli-error/repeated-option (str written)))))
+
+(deftest a-long-switch-given-twice-is-a-usage-error
+  (assert (= (serve-line (vec "--open" "--open"))
+             (repeat-refusal "--open"))))
+
+(deftest a-short-and-a-long-switch-flag-are-a-usage-error
+  (assert (= (serve-line (vec "-o" "--open"))
+             (repeat-refusal "--open"))))
+
+(deftest a-switch-repeated-in-a-bundle-is-a-usage-error
+  (assert (= (serve-line (vec "-oo"))
+             (repeat-refusal "-o"))))
+
+(deftest a-count-option-keeps-counting
+  (assert (= (option-after (vec "-vv" "--verbose") "verbose")
+             (some (matched-value/count 3)))))
+
+(deftest a-many-option-keeps-collecting
+  (assert (= (option-after (vec "--tag" "a" "-t" "b") "tag")
+             (some (matched-value/many (vec (str "a") (str "b")))))))
+
 (deftest a-flag-beats-the-env-which-beats-the-default
   (assert (= (port-with (env-with "PORT" "90") (vec "-p" "80"))
              (port-text "80")))
