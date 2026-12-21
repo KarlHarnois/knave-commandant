@@ -1,0 +1,67 @@
+(use scan/state ->scan)
+(use scan/switches-after note-switches-after!)
+(use scan/tokens words->tokens)
+(use support/fixture serve-spec site-with-json words)
+
+(defn noted-after (spec texts stop-index)
+  (let (scan (->scan :path (vec)
+                     :positionals (vec)
+                     :occurrences (vec)))
+    (note-switches-after! (ref spec)
+                          (ref (words->tokens (ref (words texts))))
+                          stop-index
+                          (mut scan))
+    (collect (map (iter (:occurrences scan))
+               (fn (found) (clone (:written found)))))))
+
+(defn serve-noted (texts)
+  (noted-after (serve-spec) texts 0))
+
+(defn none-noted ()
+  (the (vec string) (vec)))
+
+(deftest a-switch-after-the-stop-is-noted
+  (assert (= (serve-noted (vec "-h" "--open" "-o"))
+             (vec (str "--open") (str "-o")))))
+
+(deftest the-stopping-token-is-not-read-again
+  (assert (= (serve-noted (vec "-oh"))
+             (none-noted))))
+
+(deftest a-negation-after-the-stop-is-noted
+  (assert (= (serve-noted (vec "-h" "--no-open"))
+             (vec (str "--no-open")))))
+
+(deftest a-switch-in-a-cluster-after-an-unknown-letter-is-noted
+  (assert (= (serve-noted (vec "-h" "-xo"))
+             (vec (str "-o")))))
+
+(deftest a-count-after-the-stop-is-skipped
+  (assert (= (serve-noted (vec "-h" "-v"))
+             (none-noted))))
+
+(deftest nothing-after-the-options-end-is-noted
+  (assert (= (serve-noted (vec "-h" "--" "--open"))
+             (none-noted))))
+
+(deftest the-word-after-an-option-that-takes-a-value-is-skipped
+  (assert (= (serve-noted (vec "-h" "--port" "--open" "-o"))
+             (vec (str "-o")))))
+
+(deftest the-word-after-the-stopping-option-is-its-value
+  (assert (= (serve-noted (vec "--port" "--open" "-o"))
+             (vec (str "-o")))))
+
+(deftest a-value-attached-in-a-cluster-is-skipped
+  (assert (= (serve-noted (vec "-h" "-po"))
+             (none-noted))))
+
+(deftest a-command-word-after-the-stop-reads-the-subcommand-options
+  (assert (= (noted-after (site-with-json)
+                          (vec "help" "build" "-p" "-j")
+                          0)
+             (none-noted))))
+
+(deftest a-stop-at-the-end-of-the-line-notes-nothing
+  (assert (= (serve-noted (the (vec (ref str)) (vec)))
+             (none-noted))))

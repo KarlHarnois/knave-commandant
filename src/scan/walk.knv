@@ -11,6 +11,7 @@
 (use scan/options scan-assignment! scan-flag!)
 (use scan/state ->scan scan step)
 (use scan/stopped-word note-switch!)
+(use scan/switches-after note-switches-after!)
 (use spec/shapes command-spec topic)
 (use scan/tokens token)
 (use scan/words scan-word!)
@@ -33,6 +34,11 @@
   :scan scan
   :spec command-spec)
 
+(defstruct walk-end
+  :stopped (result stop cli-error)
+  :spec command-spec
+  :index int)
+
 (defstruct topic-reply
   :path (vec string)
   :topic topic)
@@ -41,7 +47,8 @@
   (let (scan (->scan :path (vec)
                      :positionals (vec)
                      :occurrences (vec)))
-    (let-match ((pair stopped final) (walk! spec tokens (mut scan)))
+    (let-match ((walk-end stopped final index) (walk! spec tokens (mut scan)))
+      (note-switches-after! (ref final) tokens index (mut scan))
       (->scan-report :end (stopped->end stopped (ref scan) (clone final))
                      :scan scan
                      :spec final))))
@@ -67,8 +74,10 @@
     (match (scan-at! (ref spec) tokens index scan)
       ((ok (advance next)) (recur next spec))
       ((ok (descend subcommand)) (recur (inc index) subcommand))
-      ((ok (halt stop)) (pair (ok stop) spec))
-      ((err failure) (pair (err failure) spec)))))
+      ((ok (halt stop))
+       (->walk-end :stopped (ok stop) :spec spec :index index))
+      ((err failure)
+       (->walk-end :stopped (err failure) :spec spec :index index)))))
 
 (defn scan-at! (spec tokens index scan)
   (match (get tokens index)

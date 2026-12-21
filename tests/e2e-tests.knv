@@ -428,9 +428,57 @@
                (stop-reason/help (vec))))
     (assert (json-on? stop))))
 
-(deftest a-switch-written-after-the-stopping-word-is-off
-  (assert (not (json-on? (json-stop (vec "-h" "-j")))))
-  (assert (not (json-on? (json-stop (vec "help" "build" "-j"))))))
+(deftest a-switch-written-after-help-is-on
+  (assert (json-on? (json-stop (vec "-h" "-j"))))
+  (assert (json-on? (json-stop (vec "help" "--json"))))
+  (assert (json-on? (json-stop (vec "build" "--help" "--json")))))
+
+(deftest a-switch-written-after-help-for-a-command-is-on
+  (let (stop (json-stop (vec "help" "build" "-j")))
+    (assert (= (:reason stop)
+               (stop-reason/help (vec (str "build")))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-written-after-a-topic-is-on
+  (assert (json-on? (json-stop (vec "page" "help" "layout" "--json")))))
+
+(deftest a-switch-written-after-version-is-on
+  (assert (json-on? (json-stop (vec "--version" "--json")))))
+
+(deftest a-switch-written-after-an-unknown-command-is-on
+  (let (stop (json-stop (vec "polish" "--json")))
+    (assert (= (usage-error-of stop)
+               (some (cli-error/unknown-command (str "polish")))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-written-after-an-unknown-option-is-on
+  (assert (json-on? (json-stop (vec "--bogus" "--json"))))
+  (assert (json-on? (json-stop (vec "page" "-x" "-j")))))
+
+(deftest an-unknown-letter-after-the-stop-hides-no-later-switch
+  (assert (json-on? (json-stop (vec "-h" "-xj")))))
+
+(deftest a-switch-written-after-a-missing-command-is-on
+  (assert (json-on? (json-stop (vec "page" "--json")))))
+
+(deftest a-switch-written-after-an-extra-argument-is-on
+  (assert (json-on? (json-stop (vec "build" "a" "b" "--json")))))
+
+(deftest the-last-switch-after-the-stop-wins
+  (assert (not (json-on? (json-stop (vec "help" "--json" "--no-json")))))
+  (assert (json-on? (json-stop (vec "-h" "--no-json" "-j")))))
+
+(deftest a-negation-after-the-stop-turns-the-env-off
+  (assert (not (json-on? (json-stop-with (env-with "SITE_JSON" "1")
+                                         (vec "-h" "--no-json"))))))
+
+(deftest nothing-after-the-options-end-is-a-switch
+  (assert (not (json-on? (json-stop (vec "-h" "--" "--json"))))))
+
+(deftest the-value-of-an-option-is-not-a-switch
+  (assert (not (json-on? (json-stop (vec "build" "--port" "--json")))))
+  (assert (not (json-on? (json-stop (vec "-h" "build" "-p" "--json")))))
+  (assert (not (json-on? (json-stop (vec "-h" "build" "-pj"))))))
 
 (deftest a-switch-before-help-for-a-command-is-on
   (let (stop (json-stop (vec "-j" "help" "build")))

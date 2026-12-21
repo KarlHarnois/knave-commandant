@@ -1,5 +1,5 @@
 (module
-  "Reads the switches left in the short cluster that stopped a scan, so `-hj` turns `-j` on as `-jh` does.")
+  "Reads a switch, or its negation, from a flag that comes after the one that stopped a scan, so `-hj` turns `-j` on as `-jh` does.")
 
 (use scan/hits find-hit hit)
 (use scan/items flag flag->written item)
@@ -29,7 +29,11 @@
   (match (find-hit spec flag)
     ((some (hit/direct option))
      (note-if-switch! scan option (flag->written flag)))
-    (_ (do))))
+    ((some (hit/negation option))
+     (note! scan option
+            (flag->written flag)
+            occurrence-value/negated))
+    (none (do))))
 
 (type note-if-switch!
   (fn ((mut scan) option-spec string) unit))

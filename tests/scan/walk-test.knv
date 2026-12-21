@@ -110,3 +110,7 @@
 (deftest a-help-stop-notes-a-switch-left-in-its-cluster
   (assert (= (len (:occurrences (:scan (serve-report-texts (vec "-ho")))))
              1)))
+
+(deftest a-help-stop-notes-a-switch-written-after-it
+  (assert (= (len (:occurrences (:scan (serve-report-texts (vec "-h" "-o")))))
+             1)))

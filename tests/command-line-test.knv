@@ -195,6 +195,14 @@
                                          refused)))
                       "json")))
 
+(deftest a-conversion-error-keeps-a-switch-written-last
+  (assert (switch-on? (ref (unwrap-err (parse-line-into (ref (site-with-json))
+                                                        (ref (no-env))
+                                                        (ref (words (vec "build"
+                                                                         "-j")))
+                                                        refused)))
+                      "json")))
+
 (deftest a-broken-spec-names-no-switch
   (assert (= (:switches-on (stop (spec-with-help-option)
                                  (no-env)
