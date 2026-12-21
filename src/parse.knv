@@ -11,13 +11,14 @@
 
 (use values/matches matches)
 (use resolve/matches-of resolve)
+(use resolve/switches-on switches-on)
 
-(use scan/walk finished-scan scan-end scan-tokens
-               topic-reply)
+(use scan/walk finished-scan read-tokens scan-end
+               scan-report topic-reply)
 
 (use scan/tokens words->tokens)
 
-(export outcome parse)
+(export outcome parse parse-noting-switches parse-report)
 
 (defenum outcome
   (parsed matches)
@@ -27,18 +28,39 @@
   (usage-error usage-failure)
   (completion string))
 
+(defstruct parse-report
+  :outcome outcome
+  :switches-on (vec string))
+
 (defn parse (spec env words)
+  (let-match ((parse-report found _) (parse-noting-switches spec env words))
+    found))
+
+(defn parse-noting-switches (spec env words)
   (match (completion-request-of spec env words)
     (absent (parse-words spec env words))
-    ((answered reply) (outcome/completion reply))
+    ((answered reply)
+     (without-switches (outcome/completion reply)))
     ((unsupported shell)
-     (outcome/usage-error (->usage-failure :path (vec)
-                                           :error (cli-error/unsupported-shell
-                                                    shell))))))
+     (without-switches (outcome/usage-error (->usage-failure :path (vec)
+                                                             :error (cli-error/unsupported-shell
+                                                                      shell)))))))
+
+(defn without-switches (found)
+  (->parse-report :outcome found :switches-on (vec)))
 
 (defn parse-words (spec env words)
-  (match (scan-tokens spec (ref (words->tokens words)))
-    ((ok end) (scan-end->outcome env end))
+  (let-match ((scan-report end scan final) (read-tokens spec
+                                                        (ref (words->tokens
+                                                               words))))
+    (->parse-report :outcome (end->outcome env end)
+                    :switches-on (switches-on (ref final)
+                                              env
+                                              (ref (:occurrences scan))))))
+
+(defn end->outcome (env end)
+  (match end
+    ((ok scanned) (scan-end->outcome env scanned))
     ((err failure) (outcome/usage-error failure))))
 
 (defn scan-end->outcome (env end)

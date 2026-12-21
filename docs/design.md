@@ -27,6 +27,7 @@ The spec is a value and parsing is a pure function, so every case is a plain tes
 15. **A one-of group lives on the command, not on each option**, so one list names it and the macro needs no cross-references. An option that gets a value without its flag cannot join a group, since the group promises one value.
 16. **A switch given twice is an error**, so the last flag never wins silently.
 17. **A topic's text body prints as written**, so existing topics keep their exact output. A text topic takes no section, because appending to prose written as a whole page prints a page nobody wrote. `defcli` has no static form for sections: rows such as exit codes come from the program's data.
+18. **An early exit lists the switches that were on when the parse stopped**, so a program can answer help or an error in the form a switch such as `--json` asks for, whatever spelling the user wrote. Each switch is settled from its flags, then its environment variables, then its default, as a full parse settles it, so `--no-json` and an environment variable mean the same in both. Only the flags the scan read count: a switch written after the word that stopped the scan, as in `-h -j` or `help build -j`, is not on, because the scan never reads past that word. The rest of a short cluster that stops the scan is still read for switches, so `-hj` means what `-jh` means. A completion and a broken spec list no switch, since neither reads the line. The field is a list of long names, so the exit stays one plain value and `switch-on?` only searches it.
 
 ## Limits from the compiler
 

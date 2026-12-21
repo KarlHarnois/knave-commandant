@@ -1,0 +1,24 @@
+(module
+  "Names the switches that are on after the flags read so far, settled from the env and the default as a full parse settles them.")
+
+(use env env)
+(use resolve/settle option-matches)
+(use scan/state occurrence)
+(use spec/shapes command-spec switch-state)
+(use values/matches matched-value)
+
+(export switches-on)
+
+(type switches-on
+  (fn ((ref command-spec)
+       (ref env)
+       (ref (vec occurrence)))
+    (vec string)))
+
+(defn switches-on (spec env occurrences)
+  (-> (option-matches spec env occurrences)
+      iter
+      (filter (fn (found)
+                (= (:value found) (matched-value/switch switch-state/on))))
+      (map (fn (found) (clone (:long found))))
+      collect))

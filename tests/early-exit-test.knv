@@ -1,0 +1,19 @@
+(use early-exit ->early-exit output-stream stop-reason
+                switch-on?)
+
+(use support/fixture words)
+
+(defn help-with (names)
+  (->early-exit :text (str "help")
+                :stream output-stream/standard-output
+                :code 0
+                :reason (stop-reason/help (vec))
+                :switches-on (words names)))
+
+(deftest a-listed-switch-is-on
+  (assert (switch-on? (ref (help-with (vec "json" "color")))
+                      "json")))
+
+(deftest an-unlisted-switch-is-off
+  (assert (not (switch-on? (ref (help-with (vec "color")))
+                           "json"))))

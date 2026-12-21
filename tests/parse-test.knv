@@ -1,11 +1,12 @@
 (use errors/cli-error ->usage-failure cli-error)
 (use values/matches arg-text)
-(use parse outcome)
+(use parse outcome parse-noting-switches)
 (use scan/walk ->topic-reply)
 
 (use support/fixture env-with layout-topic no-env
                      parse-texts parse-with site-spec
-                     spec-with-token usage-error)
+                     site-with-json spec-with-token
+                     usage-error words)
 
 (defn root-after (texts)
   (match (parse-texts texts)
@@ -86,3 +87,21 @@
              (outcome/topic (->topic-reply :path (vec (str "page")
                                                       (str "layout"))
                                            :topic (layout-topic))))))
+
+(defn site-switches-on (env texts)
+  (clone (:switches-on (parse-noting-switches (ref (site-with-json))
+                                              (ref env)
+                                              (ref (words texts))))))
+
+(deftest a-stopped-parse-notes-the-switches-read-before-it
+  (assert (= (site-switches-on (no-env) (vec "-j" "--bogus"))
+             (words (vec "json")))))
+
+(deftest a-stopped-parse-settles-a-switch-from-the-env
+  (assert (= (site-switches-on (env-with "SITE_JSON" "1") (vec "-h"))
+             (words (vec "json")))))
+
+(deftest a-completion-notes-no-switch
+  (assert (= (site-switches-on (env-with "COMPLETE" "bash")
+                               (vec "--" "-j"))
+             (words (the (vec (ref str)) (vec))))))

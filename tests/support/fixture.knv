@@ -16,9 +16,9 @@
         layout-topic no-env no-words page-spec
         page-with-codes parse-texts parse-with repeated-arg
         report-spec scanned-texts serve-spec site-spec
-        spec-choosing spec-requiring spec-with-args
-        spec-with-choices spec-with-lists spec-with-token
-        usage-error words)
+        site-with-json spec-choosing spec-requiring
+        spec-with-args spec-with-choices spec-with-lists
+        spec-with-token usage-error words)
 
 (defn parse-texts (texts)
   (parse-with (serve-spec) (no-env) texts))
@@ -166,6 +166,18 @@
                   :topics (vec)
                   :sections (vec)
                   :one-of-groups (vec)))
+
+(defn site-with-json ()
+  (let (site (site-spec))
+    (push! (:options site)
+           (->option-spec :conflicts-with (vec)
+                          :long (str "json")
+                          :short (some (char "j"))
+                          :about (str "Prints JSON")
+                          :value (value-kind/switch (->switch-slot
+                                                      :initial switch-state/off
+                                                      :env (vec (str "SITE_JSON"))))))
+    site))
 
 (defn command-spec-named (name about)
   (->command-spec :name (str name)

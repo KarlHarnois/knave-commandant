@@ -1,48 +1,30 @@
 (module
-  "Parses a command line into a value, or into an early exit: the text to print, the stream to print it on, the exit code and the reason for it.")
+  "Parses a command line into a value, or into an early exit.")
+
+(use early-exit ->early-exit early-exit output-stream
+                stop-reason switch-on?)
 
 (use env env)
-
-(use errors/cli-error ->usage-failure cli-error
-                      usage-failure)
-
+(use errors/cli-error ->usage-failure cli-error)
 (use errors/report failure-report)
 (use help/page spec->help)
 (use help/terminal terminal-width)
 (use help/topic-page topic->page)
-(use parse outcome parse)
+(use parse outcome parse-noting-switches parse-report)
 (use spec/commands spec-at)
 (use spec/shapes command-spec)
-(use spec/spec-error spec-error spec-error->message)
+(use spec/spec-error spec-error->message)
 (use spec/validate validate-spec)
 (use values/matches matches)
 
 (export ->early-exit early-exit output-stream parse-line
-        parse-line-into stop-reason)
+        parse-line-into stop-reason switch-on?)
 
 (def success-code 0)
 
 (def usage-code 2)
 
 (def broken-spec-code 70)
-
-(defstruct early-exit
-  :text string
-  :stream output-stream
-  :code int
-  :reason stop-reason)
-
-(defenum stop-reason
-  (help (vec string))
-  (topic (vec string))
-  (version string)
-  completion
-  (usage usage-failure)
-  (broken-spec spec-error))
-
-(defenum output-stream
-  standard-output
-  standard-error)
 
 (defn parse-line (spec env words)
   (parse-line-into spec env words
@@ -72,23 +54,29 @@
       (result t early-exit))))
 
 (defn parse-valid (spec env words convert)
-  (match (parse spec env words)
-    ((outcome/parsed found)
-     (typed spec env (ref found) convert))
-    ((outcome/help path)
-     (err (answer (help-at spec (ref path) env)
-                  (stop-reason/help path))))
-    ((outcome/topic reply)
-     (err (answer (topic->page (ref (:topic reply))
-                               (terminal-width env))
-                  (stop-reason/topic (clone (:path reply))))))
-    ((outcome/version text)
-     (err (answer (str (:name spec) " " text)
-                  (stop-reason/version text))))
-    ((outcome/usage-error failure)
-     (err (refusal spec env failure)))
-    ((outcome/completion reply)
-     (err (answer reply stop-reason/completion)))))
+  (let-match ((parse-report found switches) (parse-noting-switches spec
+                                                                   env
+                                                                   words))
+    (match found
+      ((outcome/parsed matched)
+       (typed spec env (ref matched) convert switches))
+      ((outcome/help path)
+       (err (answer (help-at spec (ref path) env)
+                    (stop-reason/help path)
+                    switches)))
+      ((outcome/topic reply)
+       (err (answer (topic->page (ref (:topic reply))
+                                 (terminal-width env))
+                    (stop-reason/topic (clone (:path reply)))
+                    switches)))
+      ((outcome/version text)
+       (err (answer (str (:name spec) " " text)
+                    (stop-reason/version text)
+                    switches)))
+      ((outcome/usage-error failure)
+       (err (refusal spec env failure switches)))
+      ((outcome/completion reply)
+       (err (answer reply stop-reason/completion switches))))))
 
 (type typed
   (where (t)
@@ -96,33 +84,38 @@
          (ref env)
          (ref matches)
          (fn ((ref matches))
-           (result t cli-error)))
+           (result t cli-error))
+         (vec string))
       (result t early-exit))))
 
-(defn typed (spec env found convert)
+(defn typed (spec env found convert switches)
   (map-err (convert found)
     (fn (failure)
       (refusal spec env
-               (->usage-failure :path (clone (:path found)) :error failure)))))
+               (->usage-failure :path (clone (:path found)) :error failure)
+               switches))))
 
-(defn answer (text reason)
+(defn answer (text reason switches)
   (->early-exit :text text
                 :stream output-stream/standard-output
                 :code success-code
-                :reason reason))
+                :reason reason
+                :switches-on switches))
 
-(defn refusal (spec env failure)
+(defn refusal (spec env failure switches)
   (->early-exit :text (failure-report spec (ref failure) (terminal-width env))
                 :stream output-stream/standard-error
                 :code usage-code
-                :reason (stop-reason/usage failure)))
+                :reason (stop-reason/usage failure)
+                :switches-on switches))
 
 (defn broken (failure)
   (->early-exit :text (str "invalid command spec: "
                            (spec-error->message (ref failure)))
                 :stream output-stream/standard-error
                 :code broken-spec-code
-                :reason (stop-reason/broken-spec failure)))
+                :reason (stop-reason/broken-spec failure)
+                :switches-on (vec)))
 
 (defn help-at (spec path env)
   (spec->help (ref (unwrap-or (spec-at spec path) (clone spec)))

@@ -47,7 +47,9 @@
   `defcli`, and returns `(ok value)` with its typed struct. Anything else
   comes back as `(err early-exit)`, which holds the text, the stream and the
   exit code: help, a version, a completion reply, a usage error (code 2) or a
-  mistake in the spec (code 70). Its `:reason` says which one, as data.
+  mistake in the spec (code 70). Its `:reason` says which one, as data, and
+  `(switch-on? early-exit \"json\")` says whether `--json` was on when it
+  stopped.
   `(exit-early early-exit)` prints it and exits. `parse-args-from` itself reads
   nothing from the process and never exits. A fourth argument gives the spec
   to parse with, as for `parse-args`."

@@ -1,4 +1,4 @@
-(use scan/state ->scan occurrence-value record! step)
+(use scan/state ->scan note! occurrence-value record! step)
 (use support/fixture serve-spec)
 
 (defn port-option ()
@@ -28,3 +28,14 @@
                "port"))
     (assert (= (:value (at (:occurrences scan) 0))
                (occurrence-value/text (str "80"))))))
+
+(deftest noting-keeps-the-option-without-a-step
+  (let (scan (->scan :path (vec)
+                     :positionals (vec)
+                     :occurrences (vec)))
+    (note! (mut scan)
+           (port-option)
+           (str "-p")
+           occurrence-value/present)
+    (assert (= (:long (at (:occurrences scan) 0))
+               "port"))))

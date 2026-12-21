@@ -1,5 +1,5 @@
 (use errors/cli-error ->usage-failure cli-error)
-(use scan/walk scan-end scan-tokens)
+(use scan/walk read-tokens scan-end scan-tokens)
 (use support/fixture serve-spec site-spec words)
 (use scan/tokens words->tokens)
 
@@ -91,3 +91,24 @@
   (assert (= (site-scan (vec "help" "nope"))
              (err (->usage-failure :path (vec)
                                    :error (cli-error/unknown-command (str "nope")))))))
+
+(defn site-report-texts (texts)
+  (read-tokens (ref (site-spec))
+               (ref (words->tokens (ref (words texts))))))
+
+(deftest a-failed-scan-keeps-the-flags-read-before-it
+  (assert (= (len (:occurrences (:scan (site-report-texts (vec "-v"
+                                                               "--bogus")))))
+             1)))
+
+(deftest a-failed-scan-keeps-the-spec-in-effect
+  (assert (= (:name (:spec (site-report-texts (vec "page"))))
+             "site page")))
+
+(defn serve-report-texts (texts)
+  (read-tokens (ref (serve-spec))
+               (ref (words->tokens (ref (words texts))))))
+
+(deftest a-help-stop-notes-a-switch-left-in-its-cluster
+  (assert (= (len (:occurrences (:scan (serve-report-texts (vec "-ho")))))
+             1)))

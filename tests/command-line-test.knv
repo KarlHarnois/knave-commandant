@@ -1,5 +1,5 @@
 (use command-line ->early-exit output-stream parse-line
-                  parse-line-into stop-reason)
+                  parse-line-into stop-reason switch-on?)
 
 (use errors/cli-error ->usage-failure cli-error)
 (use spec/spec-error spec-error)
@@ -8,7 +8,7 @@
 (use values/matches arg-text matches)
 
 (use support/fixture env-with no-env no-words serve-spec
-                     site-spec words)
+                     site-spec site-with-json words)
 
 (defn line (spec env texts)
   (parse-line (ref spec)
@@ -24,11 +24,17 @@
 (defn site-stop (texts)
   (stop (site-spec) (no-env) texts))
 
-(defn answer (text reason)
+(defn answer (text reason switches)
   (->early-exit :text text
                 :stream output-stream/standard-output
                 :code 0
-                :reason reason))
+                :reason reason
+                :switches-on switches))
+
+(defn serve-defaults ()
+  (words (vec "color")))
+
+(defn no-switches () (words (no-words)))
 
 (defn usage-at (path failure)
   (stop-reason/usage (->usage-failure :path (words path) :error failure)))
@@ -70,14 +76,16 @@
 (deftest help-is-an-answer-on-standard-output
   (assert (= (serve-stop (vec "--help"))
              (answer (spec->help (ref (serve-spec)) 80)
-                     (stop-reason/help (vec))))))
+                     (stop-reason/help (vec))
+                     (serve-defaults)))))
 
 (deftest help-wraps-to-the-width-in-the-env
   (assert (= (stop (serve-spec)
                    (env-with "COLUMNS" "40")
                    (vec "-h"))
              (answer (spec->help (ref (serve-spec)) 40)
-                     (stop-reason/help (vec))))))
+                     (stop-reason/help (vec))
+                     (serve-defaults)))))
 
 (deftest help-for-a-command-shows-that-command
   (assert (starts-with? (as-str (:text (site-stop (vec "help" "build"))))
@@ -86,7 +94,8 @@
 (deftest version-answers-with-the-name-and-version
   (assert (= (serve-stop (vec "-V"))
              (answer (str "serve 1.0.0")
-                     (stop-reason/version (str "1.0.0"))))))
+                     (stop-reason/version (str "1.0.0"))
+                     (serve-defaults)))))
 
 (deftest a-usage-error-is-a-report-on-standard-error-with-code-2
   (let (refusal (serve-stop (vec "--prot")))
@@ -111,7 +120,9 @@
   (assert (= (stop (site-spec)
                    (env-with "COMPLETE" "bash")
                    (vec "--" "pa"))
-             (answer (str "words\npage") stop-reason/completion))))
+             (answer (str "words\npage")
+                     stop-reason/completion
+                     (no-switches)))))
 
 (deftest a-completion-request-for-another-shell-is-refused
   (let (refusal (stop (site-spec)
@@ -130,7 +141,8 @@
                            :stream output-stream/standard-error
                            :code 70
                            :reason (stop-reason/broken-spec (spec-error/reserved-long
-                                                              (str "help")))))))
+                                                              (str "help")))
+                           :switches-on (vec)))))
 
 (deftest a-conversion-turns-the-matches-into-a-value
   (assert (= (site-into (vec "page" "list") path-length)
@@ -164,4 +176,25 @@
 (deftest help-for-a-topic-answers-with-its-body
   (assert (= (site-stop (vec "page" "help" "layout"))
              (answer (str "Each page is a folder.")
-                     (stop-reason/topic (vec (str "page") (str "layout")))))))
+                     (stop-reason/topic (vec (str "page") (str "layout")))
+                     (no-switches)))))
+
+(deftest a-stop-names-the-switches-that-were-on
+  (assert (switch-on? (ref (stop (site-with-json)
+                                 (no-env)
+                                 (vec "-j" "-h")))
+                      "json")))
+
+(deftest a-conversion-error-keeps-the-switches-that-were-on
+  (assert (switch-on? (ref (unwrap-err (parse-line-into
+                                         (ref (site-with-json))
+                                         (ref (no-env))
+                                         (ref (words (vec "-j" "build")))
+                                         refused)))
+                      "json")))
+
+(deftest a-broken-spec-names-no-switch
+  (assert (= (:switches-on (stop (spec-with-help-option)
+                                 (no-env)
+                                 (vec "-o")))
+             (vec))))
