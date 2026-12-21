@@ -1,5 +1,5 @@
 (module
-  "Reads the switches written after the token that stopped a scan, with the rules a full scan uses, so `help --json` turns `--json` on as `--json help` does. Returns the command the line names last, whose options the switches belong to.")
+  "Reads the switches written after the token that stopped a scan, so `help --json` turns `--json` on as `--json help` does. The word after an option that takes a value is that value even when it looks like a flag, where a full scan would refuse it. Returns the command the line names last, whose options the switches belong to.")
 
 (use scan/hits find-hit hit)
 (use scan/items item token->items)
