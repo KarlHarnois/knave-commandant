@@ -1,5 +1,7 @@
-(use command-line ->early-exit output-stream parse-line
-                  parse-line-into stop-reason switch-on?)
+(use command-line parse-line parse-line-into)
+
+(use early-exit ->early-exit output-stream stop-reason
+                switch-on?)
 
 (use errors/cli-error ->usage-failure cli-error)
 (use spec/spec-error spec-error)

@@ -2,7 +2,7 @@
   "Parses a command line into a value, or into an early exit.")
 
 (use early-exit ->early-exit early-exit output-stream
-                stop-reason switch-on?)
+                stop-reason)
 
 (use env env)
 (use errors/cli-error ->usage-failure cli-error)
@@ -17,8 +17,7 @@
 (use spec/validate validate-spec)
 (use values/matches matches)
 
-(export ->early-exit early-exit output-stream parse-line
-        parse-line-into stop-reason switch-on?)
+(export parse-line parse-line-into)
 
 (def success-code 0)
 
