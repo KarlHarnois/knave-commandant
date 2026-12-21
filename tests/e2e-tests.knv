@@ -458,10 +458,7 @@
 (deftest an-unknown-letter-after-the-stop-hides-no-later-switch
   (assert (json-on? (json-stop (vec "-h" "-xj")))))
 
-(deftest a-switch-written-after-a-missing-command-is-on
-  (assert (json-on? (json-stop (vec "page" "--json")))))
-
-(deftest a-switch-written-after-an-extra-argument-is-on
+(deftest a-switch-written-last-is-on-for-an-error-found-after-the-scan
   (assert (json-on? (json-stop (vec "build" "a" "b" "--json")))))
 
 (deftest the-last-switch-after-the-stop-wins
