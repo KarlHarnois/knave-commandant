@@ -28,7 +28,7 @@ The spec is a value and parsing is a pure function, so every case is a plain tes
 16. **A switch given twice is an error**, so the last flag never wins silently.
 17. **A topic's text body prints as written**, so existing topics keep their exact output. A text topic takes no section, because appending to prose written as a whole page prints a page nobody wrote. `defcli` has no static form for sections: rows such as exit codes come from the program's data.
 18. **An early exit lists the switches that were on when the parse stopped**, so a program can answer help or an error in the form a switch such as `--json` asks for, whatever spelling the user wrote. The list holds long names, so the exit stays one plain value.
-19. **An early exit reads the switches in the whole line**, so `help --json` and `polish --json` answer in JSON as `--json help` does. After the stop, only switches are read, with a full parse's rules: a value is never a switch, `--` ends options, and an unknown flag or command hides no later switch. A command word enters its subcommand so that its options take their values.
+19. **An early exit reads the switches in the whole line**, so `help --json` and `polish --json` answer in JSON as `--json help` does. After the stop, only switches are read: the last spelling wins, `--` ends options, and an unknown flag or command hides no later switch. A command word enters its subcommand so that its options take their values. The word after an option that takes a value is that value even when it looks like a flag, so `--title --json` never turns JSON on, where a full parse would refuse the missing value.
 
 ## Limits from the compiler
 
