@@ -32,7 +32,7 @@
 (defstruct scan-report
   :end (result scan-end usage-failure)
   :scan scan
-  :spec command-spec)
+  :last-command command-spec)
 
 (defstruct walk-end
   :stopped (result stop cli-error)
@@ -53,7 +53,7 @@
                                              (mut scan)))
         (->scan-report :end (stopped->end stopped (ref scan) final)
                        :scan scan
-                       :spec last-command)))))
+                       :last-command last-command)))))
 
 (defn stopped->end (stopped scan final)
   (match stopped
