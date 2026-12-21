@@ -1,5 +1,6 @@
 (use errors/cli-error ->usage-failure cli-error)
 (use values/matches arg-text)
+(use env ->env ->env-var)
 (use parse outcome parse)
 (use scan/walk ->topic-reply)
 
@@ -105,3 +106,13 @@
   (assert (= (site-switches-on (env-with "COMPLETE" "bash")
                                (vec "--" "-j"))
              (words (the (vec (ref str)) (vec))))))
+
+(defn env-of (name value other-name other-value)
+  (->env :vars (vec (->env-var :name (str name) :value (str value))
+                    (->env-var :name (str other-name)
+                               :value (str other-value)))))
+
+(deftest an-unsupported-shell-settles-the-switches-from-the-env
+  (assert (= (site-switches-on (env-of "COMPLETE" "fish" "SITE_JSON" "1")
+                               (vec "--"))
+             (words (vec "json")))))

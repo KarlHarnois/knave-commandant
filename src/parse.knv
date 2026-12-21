@@ -38,9 +38,10 @@
     ((answered reply)
      (without-switches (outcome/completion reply)))
     ((unsupported shell)
-     (without-switches (outcome/usage-error (->usage-failure :path (vec)
-                                                             :error (cli-error/unsupported-shell
-                                                                      shell)))))))
+     (->parse-report :outcome (outcome/usage-error (->usage-failure :path (vec)
+                                                                    :error (cli-error/unsupported-shell
+                                                                             shell)))
+                     :switches-on (switches-on spec env (ref (vec)))))))
 
 (defn without-switches (found)
   (->parse-report :outcome found :switches-on (vec)))
