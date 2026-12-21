@@ -98,6 +98,10 @@
   (assert (= (site-switches-on (no-env) (vec "-j" "--bogus"))
              (words (vec "json")))))
 
+(deftest a-stopped-parse-notes-the-switches-written-after-it
+  (assert (= (site-switches-on (no-env) (vec "--bogus" "-j"))
+             (words (vec "json")))))
+
 (deftest a-stopped-parse-settles-a-switch-from-the-env
   (assert (= (site-switches-on (env-with "SITE_JSON" "1") (vec "-h"))
              (words (vec "json")))))

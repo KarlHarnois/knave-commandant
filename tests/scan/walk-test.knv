@@ -99,8 +99,8 @@
                                                                "--bogus")))))
              1)))
 
-(deftest a-failed-scan-keeps-the-spec-in-effect
-  (assert (= (:name (:spec (site-report-texts (vec "page"))))
+(deftest a-failed-scan-keeps-the-last-command
+  (assert (= (:name (:last-command (site-report-texts (vec "page"))))
              "site page")))
 
 (defn serve-report-texts (texts)
@@ -109,4 +109,8 @@
 
 (deftest a-help-stop-notes-a-switch-left-in-its-cluster
   (assert (= (len (:occurrences (:scan (serve-report-texts (vec "-ho")))))
+             1)))
+
+(deftest a-help-stop-notes-a-switch-written-after-it
+  (assert (= (len (:occurrences (:scan (serve-report-texts (vec "-h" "-o")))))
              1)))

@@ -20,6 +20,10 @@
   (assert (= (noted-longs (item/flag (flag/short (char "o"))))
              (vec (str "open")))))
 
+(deftest a-negated-switch-is-noted
+  (assert (= (noted-longs (item/flag (flag/long (str "no-open"))))
+             (vec (str "open")))))
+
 (deftest a-count-left-in-the-cluster-is-skipped
   (assert (= (noted-longs (item/flag (flag/short (char "v"))))
              (the (vec string) (vec)))))

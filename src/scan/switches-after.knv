@@ -1,0 +1,104 @@
+(module
+  "Reads the switches written after the token that stopped a scan, so `help --json` turns `--json` on as `--json help` does. The word after an option that takes a value is that value even when it looks like a flag, where a full scan would refuse it. Returns the command the line names last, whose options the switches belong to.")
+
+(use scan/hits find-hit hit)
+(use scan/items item token->items)
+(use scan/state scan)
+(use scan/stopped-word note-switch!)
+(use scan/tokens token)
+(use spec/commands find-subcommand)
+(use spec/shapes command-spec takes-value?)
+
+(export read-rest-of-line!)
+
+(defenum next-token
+  read
+  skip-as-value)
+
+(defstruct reader
+  :spec command-spec
+  :next next-token)
+
+(type read-rest-of-line!
+  (fn ((ref command-spec)
+       (ref (vec token))
+       int
+       (mut scan))
+    command-spec))
+
+(defn read-rest-of-line! (spec tokens index scan)
+  (let-match ((reader named _) (reduce (range (inc index) (len tokens))
+                                       (->reader :spec (clone spec)
+                                                 :next (next-after-stop
+                                                         spec
+                                                         (get tokens index)))
+                                       (fn (reading position)
+                                         (read-token! reading
+                                                      (at tokens position)
+                                                      scan))))
+    named))
+
+(type next-after-stop
+  (fn ((ref command-spec)
+       (option (ref token)))
+    next-token))
+
+(defn next-after-stop (spec stopping)
+  (match stopping
+    ((some token)
+     (next-after spec (ref (token->items spec token))))
+    (none next-token/read)))
+
+(type read-token!
+  (fn (reader (ref token) (mut scan))
+    reader))
+
+(defn read-token! (reading token scan)
+  (match (:next reading)
+    (skip-as-value (assoc reading :next next-token/read))
+    (read (read-items! (ref (:spec reading)) token scan))))
+
+(type read-items!
+  (fn ((ref command-spec)
+       (ref token)
+       (mut scan))
+    reader))
+
+(defn read-items! (spec token scan)
+  (let (items (token->items spec token))
+    (for-each (iter items)
+      (fn (item) (note-switch! spec scan item)))
+    (->reader :spec (spec-after spec (ref items))
+              :next (next-after spec (ref items)))))
+
+(type next-after
+  (fn ((ref command-spec) (ref (vec item)))
+    next-token))
+
+(defn next-after (spec items)
+  (match (last items)
+    ((some (item/flag flag)) (next-after-flag spec flag))
+    (_ next-token/read)))
+
+(defn next-after-flag (spec flag)
+  (match (find-hit spec flag)
+    ((some (hit/direct option))
+     (next-after-option (ref option)))
+    (_ next-token/read)))
+
+(defn next-after-option (option)
+  (if (takes-value? option)
+    next-token/skip-as-value next-token/read))
+
+(type spec-after
+  (fn ((ref command-spec) (ref (vec item)))
+    command-spec))
+
+(defn spec-after (spec items)
+  (match (last items)
+    ((some (item/word text))
+     (subcommand-or-same spec (as-str text)))
+    (_ (clone spec))))
+
+(defn subcommand-or-same (spec name)
+  (unwrap-or (find-subcommand spec name) (clone spec)))

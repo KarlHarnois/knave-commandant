@@ -47,11 +47,11 @@
   (->parse-report :outcome found :switches-on (vec)))
 
 (defn parse-words (spec env words)
-  (let-match ((scan-report end scan final) (scan-tokens spec
-                                                        (ref (words->tokens
-                                                               words))))
+  (let-match ((scan-report end scan last-command) (scan-tokens spec
+                                                               (ref (words->tokens
+                                                                      words))))
     (->parse-report :outcome (end->outcome env end)
-                    :switches-on (switches-on (ref final)
+                    :switches-on (switches-on (ref last-command)
                                               env
                                               (ref (:occurrences scan))))))
 
