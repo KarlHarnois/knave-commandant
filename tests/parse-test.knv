@@ -1,6 +1,6 @@
 (use errors/cli-error ->usage-failure cli-error)
 (use values/matches arg-text)
-(use parse outcome parse-noting-switches)
+(use parse outcome parse)
 (use scan/walk ->topic-reply)
 
 (use support/fixture env-with layout-topic no-env
@@ -89,9 +89,9 @@
                                            :topic (layout-topic))))))
 
 (defn site-switches-on (env texts)
-  (clone (:switches-on (parse-noting-switches (ref (site-with-json))
-                                              (ref env)
-                                              (ref (words texts))))))
+  (clone (:switches-on (parse (ref (site-with-json))
+                              (ref env)
+                              (ref (words texts))))))
 
 (deftest a-stopped-parse-notes-the-switches-read-before-it
   (assert (= (site-switches-on (no-env) (vec "-j" "--bogus"))

@@ -13,12 +13,12 @@
 (use resolve/matches-of resolve)
 (use resolve/switches-on switches-on)
 
-(use scan/walk finished-scan read-tokens scan-end
-               scan-report topic-reply)
+(use scan/walk finished-scan scan-end scan-report
+               scan-tokens topic-reply)
 
 (use scan/tokens words->tokens)
 
-(export outcome parse parse-noting-switches parse-report)
+(export outcome parse parse-report)
 
 (defenum outcome
   (parsed matches)
@@ -33,10 +33,6 @@
   :switches-on (vec string))
 
 (defn parse (spec env words)
-  (let-match ((parse-report found _) (parse-noting-switches spec env words))
-    found))
-
-(defn parse-noting-switches (spec env words)
   (match (completion-request-of spec env words)
     (absent (parse-words spec env words))
     ((answered reply)
@@ -50,7 +46,7 @@
   (->parse-report :outcome found :switches-on (vec)))
 
 (defn parse-words (spec env words)
-  (let-match ((scan-report end scan final) (read-tokens spec
+  (let-match ((scan-report end scan final) (scan-tokens spec
                                                         (ref (words->tokens
                                                                words))))
     (->parse-report :outcome (end->outcome env end)

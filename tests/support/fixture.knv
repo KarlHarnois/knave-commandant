@@ -2,7 +2,7 @@
   "Builds the specs, environments and words the tests run against.")
 
 (use errors/cli-error ->usage-failure)
-(use scan/walk scan-end scan-tokens)
+(use scan/walk scan-end scan-report scan-tokens)
 (use scan/tokens words->tokens)
 
 (use lib ->arg-spec ->command-spec ->env ->env-var
@@ -10,23 +10,24 @@
          ->switch-slot ->topic ->value-slot presence
          repetition switch-state topic-body value-kind)
 
-(use parse outcome parse)
+(use parse outcome parse parse-report)
 
 (export arg-named codes-topic command-spec-named env-with
         layout-topic no-env no-words page-spec
         page-with-codes parse-texts parse-with repeated-arg
-        report-spec scanned-texts serve-spec site-spec
-        site-with-json spec-choosing spec-requiring
-        spec-with-args spec-with-choices spec-with-lists
-        spec-with-token usage-error words)
+        report-spec scan-end-of scanned-texts serve-spec
+        site-spec site-with-json spec-choosing
+        spec-requiring spec-with-args spec-with-choices
+        spec-with-lists spec-with-token usage-error words)
 
 (defn parse-texts (texts)
   (parse-with (serve-spec) (no-env) texts))
 
 (defn parse-with (spec env texts)
-  (parse (ref spec)
-         (ref env)
-         (ref (words texts))))
+  (let-match ((parse-report found _) (parse (ref spec)
+                                            (ref env)
+                                            (ref (words texts))))
+    found))
 
 (defn words (texts)
   (collect (map (iter texts)
@@ -143,9 +144,13 @@
     :one-of-groups (vec)))
 
 (defn scanned-texts (spec texts)
-  (unwrap (finished-scan-of (unwrap-ok (scan-tokens (ref spec)
-                                                    (ref (words->tokens (ref (words
-                                                                               texts)))))))))
+  (unwrap (finished-scan-of (unwrap-ok (scan-end-of spec texts)))))
+
+(defn scan-end-of (spec texts)
+  (let-match ((scan-report end _ _) (scan-tokens (ref spec)
+                                                 (ref (words->tokens (ref (words
+                                                                            texts))))))
+    end))
 
 (defn usage-error (failure)
   (outcome/usage-error (->usage-failure :path (vec) :error failure)))

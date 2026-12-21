@@ -15,9 +15,8 @@
 (use scan/tokens token)
 (use scan/words scan-word!)
 
-(export ->finished-scan ->topic-reply finished-scan
-        read-tokens scan-end scan-report scan-tokens
-        topic-reply)
+(export ->finished-scan ->topic-reply finished-scan scan-end
+        scan-report scan-tokens topic-reply)
 
 (defenum scan-end
   (scanned finished-scan)
@@ -39,10 +38,6 @@
   :topic topic)
 
 (defn scan-tokens (spec tokens)
-  (let-match ((scan-report end _ _) (read-tokens spec tokens))
-    end))
-
-(defn read-tokens (spec tokens)
   (let (scan (->scan :path (vec)
                      :positionals (vec)
                      :occurrences (vec)))

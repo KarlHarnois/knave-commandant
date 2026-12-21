@@ -10,7 +10,7 @@
 (use help/page spec->help)
 (use help/terminal terminal-width)
 (use help/topic-page topic->page)
-(use parse outcome parse-noting-switches parse-report)
+(use parse outcome parse parse-report)
 (use spec/commands spec-at)
 (use spec/shapes command-spec)
 (use spec/spec-error spec-error->message)
@@ -54,9 +54,7 @@
       (result t early-exit))))
 
 (defn parse-valid (spec env words convert)
-  (let-match ((parse-report found switches) (parse-noting-switches spec
-                                                                   env
-                                                                   words))
+  (let-match ((parse-report found switches) (parse spec env words))
     (match found
       ((outcome/parsed matched)
        (typed spec env (ref matched) convert switches))
