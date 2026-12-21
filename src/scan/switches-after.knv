@@ -9,7 +9,7 @@
 (use spec/commands find-subcommand)
 (use spec/shapes command-spec takes-value?)
 
-(export note-switches-after!)
+(export read-rest-of-line!)
 
 (defenum next-token
   read
@@ -19,14 +19,14 @@
   :spec command-spec
   :next next-token)
 
-(type note-switches-after!
+(type read-rest-of-line!
   (fn ((ref command-spec)
        (ref (vec token))
        int
        (mut scan))
     command-spec))
 
-(defn note-switches-after! (spec tokens index scan)
+(defn read-rest-of-line! (spec tokens index scan)
   (let-match ((reader named _) (reduce (range (inc index) (len tokens))
                                        (->reader :spec (clone spec)
                                                  :next (next-after-stop

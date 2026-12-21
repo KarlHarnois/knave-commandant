@@ -1,5 +1,5 @@
 (use scan/state ->scan)
-(use scan/switches-after note-switches-after!)
+(use scan/switches-after read-rest-of-line!)
 (use scan/tokens words->tokens)
 (use support/fixture serve-spec site-with-json words)
 
@@ -7,10 +7,10 @@
   (let (scan (->scan :path (vec)
                      :positionals (vec)
                      :occurrences (vec)))
-    (note-switches-after! (ref spec)
-                          (ref (words->tokens (ref (words texts))))
-                          stop-index
-                          (mut scan))
+    (read-rest-of-line! (ref spec)
+                        (ref (words->tokens (ref (words texts))))
+                        stop-index
+                        (mut scan))
     (collect (map (iter (:occurrences scan))
                (fn (found) (clone (:written found)))))))
 
@@ -70,10 +70,10 @@
   (let (scan (->scan :path (vec)
                      :positionals (vec)
                      :occurrences (vec)))
-    (note-switches-after! (ref spec)
-                          (ref (words->tokens (ref (words texts))))
-                          0
-                          (mut scan))))
+    (read-rest-of-line! (ref spec)
+                        (ref (words->tokens (ref (words texts))))
+                        0
+                        (mut scan))))
 
 (deftest the-command-the-line-names-last-is-returned
   (assert (= (:name (named-after (site-with-json) (vec "help" "build")))

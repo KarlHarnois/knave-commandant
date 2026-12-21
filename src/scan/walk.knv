@@ -11,7 +11,7 @@
 (use scan/options scan-assignment! scan-flag!)
 (use scan/state ->scan scan step)
 (use scan/stopped-word note-switch!)
-(use scan/switches-after note-switches-after!)
+(use scan/switches-after read-rest-of-line!)
 (use spec/shapes command-spec topic)
 (use scan/tokens token)
 (use scan/words scan-word!)
@@ -48,10 +48,12 @@
                      :positionals (vec)
                      :occurrences (vec)))
     (let-match ((walk-end stopped final index) (walk! spec tokens (mut scan)))
-      (let (named (note-switches-after! (ref final) tokens index (mut scan)))
+      (let (last-command (read-rest-of-line! (ref final)
+                                             tokens index
+                                             (mut scan)))
         (->scan-report :end (stopped->end stopped (ref scan) final)
                        :scan scan
-                       :spec named)))))
+                       :spec last-command)))))
 
 (defn stopped->end (stopped scan final)
   (match stopped
