@@ -24,8 +24,6 @@ A [Knave](https://github.com/knave-lang/knave) library for building command line
   (println "Hello, " (:who (parse-args greet))))
 ```
 
-`parse-args-from` returns help, a version or a usage error as an `early-exit` value. `(switch-on? stop "json")` says whether `--json` was on when the parse stopped.
-
 See [examples/](examples) for groups of commands, choices and every kind of parameter.
 
 ## Development
