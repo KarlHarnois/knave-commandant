@@ -1,5 +1,5 @@
 (module
-  "Reads the switches written after the token that stopped a scan, with the rules a full scan uses, so `help --json` turns `--json` on as `--json help` does.")
+  "Reads the switches written after the token that stopped a scan, with the rules a full scan uses, so `help --json` turns `--json` on as `--json help` does. Returns the command the line names last, whose options the switches belong to.")
 
 (use scan/hits find-hit hit)
 (use scan/items item token->items)
@@ -24,15 +24,19 @@
        (ref (vec token))
        int
        (mut scan))
-    unit))
+    command-spec))
 
 (defn note-switches-after! (spec tokens index scan)
-  (reduce (range (inc index) (len tokens))
-          (->reader :spec (clone spec)
-                    :next (next-after-stop spec (get tokens index)))
-          (fn (reading position)
-            (read-token! reading (at tokens position) scan)))
-  (do))
+  (let-match ((reader named _) (reduce (range (inc index) (len tokens))
+                                       (->reader :spec (clone spec)
+                                                 :next (next-after-stop
+                                                         spec
+                                                         (get tokens index)))
+                                       (fn (reading position)
+                                         (read-token! reading
+                                                      (at tokens position)
+                                                      scan))))
+    named))
 
 (type next-after-stop
   (fn ((ref command-spec)

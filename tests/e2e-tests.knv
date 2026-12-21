@@ -525,3 +525,15 @@
   (assert (json-on? (json-stop-with (env-with "SITE_JSON" "1") (vec "-h"))))
   (assert (not (json-on? (json-stop-with (env-with "SITE_JSON" "1")
                                          (vec "--no-json" "-h"))))))
+
+(defn site-with-json-on-build ()
+  (let (site (site-spec)
+        json (clone (at (:options (site-with-json)) 1))
+        build (clone (at (:subcommands site) 0)))
+    (push! (:options build) json)
+    (assoc site :subcommands (vec build))))
+
+(deftest a-command-switch-after-help-for-that-command-is-on
+  (assert (json-on? (unwrap-err (line (site-with-json-on-build)
+                                      (no-env)
+                                      (vec "help" "build" "--json"))))))

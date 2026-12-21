@@ -48,10 +48,10 @@
                      :positionals (vec)
                      :occurrences (vec)))
     (let-match ((walk-end stopped final index) (walk! spec tokens (mut scan)))
-      (note-switches-after! (ref final) tokens index (mut scan))
-      (->scan-report :end (stopped->end stopped (ref scan) (clone final))
-                     :scan scan
-                     :spec final))))
+      (let (named (note-switches-after! (ref final) tokens index (mut scan)))
+        (->scan-report :end (stopped->end stopped (ref scan) final)
+                       :scan scan
+                       :spec named)))))
 
 (defn stopped->end (stopped scan final)
   (match stopped

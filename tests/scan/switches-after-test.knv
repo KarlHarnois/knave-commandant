@@ -65,3 +65,16 @@
 (deftest a-stop-at-the-end-of-the-line-notes-nothing
   (assert (= (serve-noted (the (vec (ref str)) (vec)))
              (none-noted))))
+
+(defn named-after (spec texts)
+  (let (scan (->scan :path (vec)
+                     :positionals (vec)
+                     :occurrences (vec)))
+    (note-switches-after! (ref spec)
+                          (ref (words->tokens (ref (words texts))))
+                          0
+                          (mut scan))))
+
+(deftest the-command-the-line-names-last-is-returned
+  (assert (= (:name (named-after (site-with-json) (vec "help" "build")))
+             (str "site build"))))
