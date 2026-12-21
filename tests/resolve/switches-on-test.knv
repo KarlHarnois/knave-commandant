@@ -1,0 +1,33 @@
+(use resolve/switches-on switches-on)
+
+(use support/fixture env-with no-env no-words scanned-texts
+                     serve-spec words)
+
+(defn on-with (env texts)
+  (let (spec (serve-spec))
+    (switches-on (ref spec)
+                 (ref env)
+                 (ref (:occurrences (scanned-texts spec texts))))))
+
+(defn on-after (texts)
+  (on-with (no-env) texts))
+
+(deftest a-switch-on-by-default-is-listed
+  (assert (= (on-after (no-words))
+             (words (vec "color")))))
+
+(deftest a-given-switch-is-listed
+  (assert (= (on-after (vec "-o"))
+             (words (vec "open" "color")))))
+
+(deftest a-negated-switch-is-left-out
+  (assert (= (on-after (vec "--no-color"))
+             (words (no-words)))))
+
+(deftest a-switch-set-in-the-env-is-listed
+  (assert (= (on-with (env-with "SERVE_OPEN" "1") (no-words))
+             (words (vec "open" "color")))))
+
+(deftest a-count-option-is-never-listed
+  (assert (= (on-after (vec "-v"))
+             (words (vec "color")))))

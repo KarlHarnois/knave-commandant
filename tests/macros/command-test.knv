@@ -112,7 +112,8 @@
              (err (->early-exit :text (str "words\n--help")
                                 :stream output-stream/standard-output
                                 :code 0
-                                :reason stop-reason/completion)))))
+                                :reason stop-reason/completion
+                                :switches-on (vec))))))
 
 (deftest a-value-outside-a-choice-names-the-choices
   (assert (starts-with? (as-str (:text (greet-stop

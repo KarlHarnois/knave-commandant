@@ -1,8 +1,10 @@
 (module
   "Builds command line programs that follow the common conventions by default.")
 
-(use command-line ->early-exit early-exit output-stream
-                  parse-line parse-line-into stop-reason)
+(use command-line parse-line parse-line-into)
+
+(use early-exit ->early-exit early-exit output-stream
+                stop-reason switch-on?)
 
 (use env ->env ->env-var env env-var)
 
@@ -49,7 +51,7 @@
         parse-args-from parse-line parse-line-into presence
         process-env repetition run run-with section-body
         section-row spec->help spec->usage spec-error
-        spec-error->message stop-reason switch-slot
-        switch-state topic topic-body usage-failure
-        validate-spec value-kind value-slot
+        spec-error->message stop-reason switch-on?
+        switch-slot switch-state topic topic-body
+        usage-failure validate-spec value-kind value-slot
         with-help-section with-topic-section)

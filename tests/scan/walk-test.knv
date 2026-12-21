@@ -1,6 +1,6 @@
 (use errors/cli-error ->usage-failure cli-error)
 (use scan/walk scan-end scan-tokens)
-(use support/fixture serve-spec site-spec words)
+(use support/fixture scan-end-of serve-spec site-spec words)
 (use scan/tokens words->tokens)
 
 (defn positionals-of (texts)
@@ -27,15 +27,13 @@
     (_ none)))
 
 (defn scan-of (texts)
-  (scan-tokens (ref (serve-spec))
-               (ref (words->tokens (ref (words texts))))))
+  (scan-end-of (serve-spec) texts))
 
 (defn failed (failure)
   (err (->usage-failure :path (vec) :error failure)))
 
 (defn site-scan (texts)
-  (scan-tokens (ref (site-spec))
-               (ref (words->tokens (ref (words texts))))))
+  (scan-end-of (site-spec) texts))
 
 (deftest words-around-flags-stay-in-order
   (assert (= (positionals-of (vec "a" "--open" "b"))
@@ -91,3 +89,24 @@
   (assert (= (site-scan (vec "help" "nope"))
              (err (->usage-failure :path (vec)
                                    :error (cli-error/unknown-command (str "nope")))))))
+
+(defn site-report-texts (texts)
+  (scan-tokens (ref (site-spec))
+               (ref (words->tokens (ref (words texts))))))
+
+(deftest a-failed-scan-keeps-the-flags-read-before-it
+  (assert (= (len (:occurrences (:scan (site-report-texts (vec "-v"
+                                                               "--bogus")))))
+             1)))
+
+(deftest a-failed-scan-keeps-the-spec-in-effect
+  (assert (= (:name (:spec (site-report-texts (vec "page"))))
+             "site page")))
+
+(defn serve-report-texts (texts)
+  (scan-tokens (ref (serve-spec))
+               (ref (words->tokens (ref (words texts))))))
+
+(deftest a-help-stop-notes-a-switch-left-in-its-cluster
+  (assert (= (len (:occurrences (:scan (serve-report-texts (vec "-ho")))))
+             1)))

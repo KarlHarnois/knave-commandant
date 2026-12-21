@@ -2,17 +2,21 @@
   "Walks the tokens of a command line, reading each with the spec in effect, and follows each subcommand it names.")
 
 (use spec/commands subcommands?)
-(use errors/cli-error ->usage-failure cli-error)
+
+(use errors/cli-error ->usage-failure cli-error
+                      usage-failure)
+
 (use scan/hits stop)
 (use scan/items item token->items)
 (use scan/options scan-assignment! scan-flag!)
 (use scan/state ->scan scan step)
+(use scan/stopped-word note-switch!)
 (use spec/shapes command-spec topic)
 (use scan/tokens token)
 (use scan/words scan-word!)
 
 (export ->finished-scan ->topic-reply finished-scan scan-end
-        scan-tokens topic-reply)
+        scan-report scan-tokens topic-reply)
 
 (defenum scan-end
   (scanned finished-scan)
@@ -24,6 +28,11 @@
   :scan scan
   :spec command-spec)
 
+(defstruct scan-report
+  :end (result scan-end usage-failure)
+  :scan scan
+  :spec command-spec)
+
 (defstruct topic-reply
   :path (vec string)
   :topic topic)
@@ -32,15 +41,21 @@
   (let (scan (->scan :path (vec)
                      :positionals (vec)
                      :occurrences (vec)))
-    (match (walk! spec tokens (mut scan))
-      ((ok (pair stop final))
-       (ok (stop->scan-end stop scan final)))
-      ((err failure)
-       (err (->usage-failure :path (clone (:path scan)) :error failure))))))
+    (let-match ((pair stopped final) (walk! spec tokens (mut scan)))
+      (->scan-report :end (stopped->end stopped (ref scan) (clone final))
+                     :scan scan
+                     :spec final))))
+
+(defn stopped->end (stopped scan final)
+  (match stopped
+    ((ok stop) (ok (stop->scan-end stop scan final)))
+    ((err failure)
+     (err (->usage-failure :path (clone (:path scan)) :error failure)))))
 
 (defn stop->scan-end (stop scan final)
   (match stop
-    (finished (scan-end/scanned (->finished-scan :scan scan :spec final)))
+    (finished (scan-end/scanned (->finished-scan :scan (clone scan)
+                                                 :spec final)))
     (help-asked (scan-end/help (clone (:path scan))))
     ((topic-asked found)
      (scan-end/topic (->topic-reply :path (clone (:path scan)) :topic found)))
@@ -52,8 +67,8 @@
     (match (scan-at! (ref spec) tokens index scan)
       ((ok (advance next)) (recur next spec))
       ((ok (descend subcommand)) (recur (inc index) subcommand))
-      ((ok (halt stop)) (ok (pair stop spec)))
-      ((err failure) (err failure)))))
+      ((ok (halt stop)) (pair (ok stop) spec))
+      ((err failure) (pair (err failure) spec)))))
 
 (defn scan-at! (spec tokens index scan)
   (match (get tokens index)
@@ -92,7 +107,7 @@
 (defn next-item-step! (spec tokens index scan item so-far)
   (match so-far
     ((ok (advance _)) (scan-item! spec tokens index scan item))
-    (stopped stopped)))
+    (stopped (note-switch! spec scan item) stopped)))
 
 (type scan-item!
   (fn ((ref command-spec)

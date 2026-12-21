@@ -1,0 +1,40 @@
+(module
+  "Reads the switches left in the short cluster that stopped a scan, so `-hj` turns `-j` on as `-jh` does.")
+
+(use scan/hits find-hit hit)
+(use scan/items flag flag->written item)
+(use scan/state note! occurrence-value scan)
+(use spec/shapes command-spec option-spec switch?)
+
+(export note-switch!)
+
+(type note-switch!
+  (fn ((ref command-spec)
+       (mut scan)
+       (ref item))
+    unit))
+
+(defn note-switch! (spec scan item)
+  (match item
+    ((item/flag flag) (note-flag! spec scan flag))
+    (_ (do))))
+
+(type note-flag!
+  (fn ((ref command-spec)
+       (mut scan)
+       (ref flag))
+    unit))
+
+(defn note-flag! (spec scan flag)
+  (match (find-hit spec flag)
+    ((some (hit/direct option))
+     (note-if-switch! scan option (flag->written flag)))
+    (_ (do))))
+
+(type note-if-switch!
+  (fn ((mut scan) option-spec string) unit))
+
+(defn note-if-switch! (scan option written)
+  (if (switch? (ref option))
+    (note! scan option written occurrence-value/present)
+    (do)))

@@ -1,0 +1,34 @@
+(module
+  "Describes a parse that stopped before a value: the text to print, the stream to print it on, the exit code, the reason, and the switches that were on when it stopped.")
+
+(use errors/cli-error usage-failure)
+(use spec/spec-error spec-error)
+
+(export ->early-exit early-exit output-stream stop-reason
+        switch-on?)
+
+(defstruct early-exit
+  :text string
+  :stream output-stream
+  :code int
+  :reason stop-reason
+  :switches-on (vec string))
+
+(defenum stop-reason
+  (help (vec string))
+  (topic (vec string))
+  (version string)
+  completion
+  (usage usage-failure)
+  (broken-spec spec-error))
+
+(defenum output-stream
+  standard-output
+  standard-error)
+
+(type switch-on?
+  (fn ((ref early-exit) (ref str)) bool))
+
+(defn switch-on? (stop long)
+  (any? (iter (:switches-on stop))
+    (fn (name) (= (as-str name) long))))

@@ -1,0 +1,34 @@
+(use scan/items flag item)
+(use scan/state ->scan)
+(use scan/stopped-word note-switch!)
+(use support/fixture serve-spec)
+
+(defn empty-scan ()
+  (->scan :path (vec)
+          :positionals (vec)
+          :occurrences (vec)))
+
+(defn noted-longs (item)
+  (let (scan (empty-scan))
+    (note-switch! (ref (serve-spec))
+                  (mut scan)
+                  (ref item))
+    (collect (map (iter (:occurrences scan))
+               (fn (found) (clone (:long found)))))))
+
+(deftest a-switch-left-in-the-cluster-is-noted
+  (assert (= (noted-longs (item/flag (flag/short (char "o"))))
+             (vec (str "open")))))
+
+(deftest a-count-left-in-the-cluster-is-skipped
+  (assert (= (noted-longs (item/flag (flag/short (char "v"))))
+             (the (vec string) (vec)))))
+
+(deftest an-unknown-flag-left-in-the-cluster-is-skipped
+  (assert (= (noted-longs (item/flag (flag/short (char "x"))))
+             (the (vec string) (vec)))))
+
+(deftest a-value-left-in-the-cluster-is-skipped
+  (assert (= (noted-longs (item/flag-with-value (flag/short (char "p"))
+                                                (str "80")))
+             (the (vec string) (vec)))))

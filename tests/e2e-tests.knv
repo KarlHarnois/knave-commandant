@@ -2,12 +2,12 @@
          ->section-row ->usage-failure arg-text cli-error
          error->message matched-value option-value
          output-stream parse-line presence repetition
-         section-body spec->help stop-reason switch-state
-         with-help-section with-topic-section)
+         section-body spec->help stop-reason switch-on?
+         switch-state with-help-section with-topic-section)
 
 (use support/fixture codes-topic env-with no-env no-words
                      page-with-codes report-spec serve-spec
-                     site-spec spec-with-args
+                     site-spec site-with-json spec-with-args
                      spec-with-lists spec-with-token words)
 
 (defn line (spec env texts)
@@ -38,18 +38,28 @@
 (defn port-text (text)
   (some (matched-value/one (some (str text)))))
 
-(defn answer (text reason)
+(defn answer (text reason switches)
   (->early-exit :text text
                 :stream output-stream/standard-output
                 :code 0
-                :reason reason))
+                :reason reason
+                :switches-on switches))
 
-(defn refusal (text failure)
+(defn refusal (text failure switches)
   (->early-exit :text text
                 :stream output-stream/standard-error
                 :code 2
                 :reason (stop-reason/usage (->usage-failure :path (vec)
-                                                            :error failure))))
+                                                            :error failure))
+                :switches-on switches))
+
+(defn switches (names) (words names))
+
+(defn serve-defaults ()
+  (switches (vec "color")))
+
+(defn no-switches ()
+  (switches (no-words)))
 
 (defn kind-of (parsed)
   (match parsed
@@ -91,18 +101,22 @@
 (deftest every-command-takes-short-and-long-help
   (assert (= (serve-line (vec "serve-me" "-h"))
              (err (answer (spec->help (ref (serve-spec)) 80)
-                          (stop-reason/help (vec))))))
+                          (stop-reason/help (vec))
+                          (serve-defaults)))))
   (assert (= (serve-line (vec "--help"))
              (err (answer (spec->help (ref (serve-spec)) 80)
-                          (stop-reason/help (vec)))))))
+                          (stop-reason/help (vec))
+                          (serve-defaults))))))
 
 (deftest a-versioned-command-takes-short-and-long-version
   (assert (= (serve-line (vec "-V"))
              (err (answer (str "serve 1.0.0")
-                          (stop-reason/version (str "1.0.0"))))))
+                          (stop-reason/version (str "1.0.0"))
+                          (serve-defaults)))))
   (assert (= (serve-line (vec "--version"))
              (err (answer (str "serve 1.0.0")
-                          (stop-reason/version (str "1.0.0")))))))
+                          (stop-reason/version (str "1.0.0"))
+                          (serve-defaults))))))
 
 (deftest a-value-is-written-four-ways
   (assert (= (option-after (vec "--port" "80") "port")
@@ -142,28 +156,29 @@
   (assert (= (option-after (vec "--no-color") "color")
              (some (matched-value/switch switch-state/off)))))
 
-(defn repeat-refusal (written)
+(defn repeat-refusal (written switches-on)
   (err (refusal (str "error: option `" written
                      "` is given more than once\n\n"
                      "Usage: serve [OPTIONS] [ROOT]\n\n"
                      "For more information, try `serve --help`.")
-                (cli-error/repeated-option (str written)))))
+                (cli-error/repeated-option (str written))
+                switches-on)))
 
 (deftest a-long-switch-given-twice-is-a-usage-error
   (assert (= (serve-line (vec "--open" "--open"))
-             (repeat-refusal "--open"))))
+             (repeat-refusal "--open" (switches (vec "open" "color"))))))
 
 (deftest a-short-and-a-long-switch-flag-are-a-usage-error
   (assert (= (serve-line (vec "-o" "--open"))
-             (repeat-refusal "--open"))))
+             (repeat-refusal "--open" (switches (vec "open" "color"))))))
 
 (deftest a-switch-repeated-in-a-bundle-is-a-usage-error
   (assert (= (serve-line (vec "-oo"))
-             (repeat-refusal "-o"))))
+             (repeat-refusal "-o" (switches (vec "open" "color"))))))
 
 (deftest a-switch-and-its-negation-are-a-usage-error
   (assert (= (serve-line (vec "--color" "--no-color"))
-             (repeat-refusal "--no-color"))))
+             (repeat-refusal "--no-color" (no-switches)))))
 
 (deftest a-count-option-keeps-counting
   (assert (= (option-after (vec "-vv" "--verbose") "verbose")
@@ -187,7 +202,8 @@
                                 "  tip: a similar option exists: `--port`\n\n"
                                 "Usage: serve [OPTIONS] [ROOT]\n\n"
                                 "For more information, try `serve --help`.")
-                           (cli-error/unknown-option (str "--prot")))))))
+                           (cli-error/unknown-option (str "--prot"))
+                           (serve-defaults))))))
 
 (deftest a-mistyped-option-reports-the-closest-option
   (assert (starts-with? (as-str (report-after (vec "--prot" "80")))
@@ -281,8 +297,8 @@
                    (no-env)
                    (vec "page" "help" "layout"))
              (err (answer (str "Each page is a folder.")
-                          (stop-reason/topic (vec (str "page")
-                                                  (str "layout"))))))))
+                          (stop-reason/topic (vec (str "page") (str "layout")))
+                          (no-switches))))))
 
 (defn refusals ()
   (->help-section :title (str "Refusals")
@@ -322,8 +338,8 @@
                    (no-env)
                    (vec "help" "page" "layout"))
              (err (answer (str "Each page is a folder.")
-                          (stop-reason/topic (vec (str "page")
-                                                  (str "layout"))))))))
+                          (stop-reason/topic (vec (str "page") (str "layout")))
+                          (no-switches))))))
 
 (defn exit-codes ()
   (->help-section :title (str "Codes")
@@ -344,7 +360,8 @@
              (err (answer (str "What each exit code means\n\n"
                                "Codes:\n" "  0  Success\n"
                                "  2  Usage error")
-                          (stop-reason/topic (vec (str "codes"))))))))
+                          (stop-reason/topic (vec (str "codes")))
+                          (no-switches))))))
 
 (defn retries ()
   (->help-section :title (str "Retries")
@@ -358,7 +375,8 @@
                                "Retries:\n"
                                "  A failed build retries\n"
                                "  twice before it stops.")
-                          (stop-reason/topic (vec (str "codes"))))))))
+                          (stop-reason/topic (vec (str "codes")))
+                          (no-switches))))))
 
 (defn site-with-empty-codes ()
   (assoc (site-spec)
@@ -376,5 +394,89 @@
              (err (answer (str "What each exit code means\n\n"
                                "Codes:\n" "  0  Success\n"
                                "  2  Usage error")
-                          (stop-reason/topic (vec (str "page")
-                                                  (str "codes"))))))))
+                          (stop-reason/topic (vec (str "page") (str "codes")))
+                          (no-switches))))))
+
+(defn json-stop-with (env texts)
+  (unwrap-err (line (site-with-json) env texts)))
+
+(defn json-stop (texts)
+  (json-stop-with (no-env) texts))
+
+(defn json-on? (stop)
+  (switch-on? (ref stop) "json"))
+
+(defn usage-error-of (stop)
+  (match (:reason stop)
+    ((stop-reason/usage failure)
+     (some (clone (:error failure))))
+    (_ none)))
+
+(deftest a-switch-bundled-before-help-is-on
+  (let (stop (json-stop (vec "-jh")))
+    (assert (= (:reason stop)
+               (stop-reason/help (vec))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-written-before-help-is-on
+  (assert (json-on? (json-stop (vec "-j" "-h"))))
+  (assert (json-on? (json-stop (vec "--json" "--help")))))
+
+(deftest a-switch-bundled-after-help-is-on
+  (let (stop (json-stop (vec "-hj")))
+    (assert (= (:reason stop)
+               (stop-reason/help (vec))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-written-after-the-stopping-word-is-off
+  (assert (not (json-on? (json-stop (vec "-h" "-j")))))
+  (assert (not (json-on? (json-stop (vec "help" "build" "-j"))))))
+
+(deftest a-switch-before-help-for-a-command-is-on
+  (let (stop (json-stop (vec "-j" "help" "build")))
+    (assert (= (:reason stop)
+               (stop-reason/help (vec (str "build")))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-before-a-topic-is-on
+  (let (stop (json-stop (vec "-j" "page" "help" "layout")))
+    (assert (= (:reason stop)
+               (stop-reason/topic (vec (str "page") (str "layout")))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-before-version-is-on
+  (assert (json-on? (json-stop (vec "-jV")))))
+
+(deftest a-switch-bundled-before-an-unknown-short-is-on
+  (let (stop (json-stop (vec "-jx")))
+    (assert (= (usage-error-of stop)
+               (some (cli-error/unknown-option (str "-x")))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-before-an-unknown-option-is-on
+  (let (stop (json-stop (vec "--json" "--bogus")))
+    (assert (= (usage-error-of stop)
+               (some (cli-error/unknown-option (str "--bogus")))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-before-a-missing-value-is-on
+  (let (stop (json-stop (vec "-j" "build" "--port")))
+    (assert (= (usage-error-of stop)
+               (some (cli-error/missing-value (str "--port")))))
+    (assert (json-on? stop))))
+
+(deftest a-repeated-switch-is-on
+  (let (stop (json-stop (vec "-j" "build" "--json")))
+    (assert (= (usage-error-of stop)
+               (some (cli-error/repeated-option (str "--json")))))
+    (assert (json-on? stop))))
+
+(deftest a-switch-given-to-a-group-without-a-command-is-on
+  (let (stop (json-stop (vec "-j" "page")))
+    (assert (= (usage-error-of stop) (some cli-error/missing-command)))
+    (assert (json-on? stop))))
+
+(deftest a-switch-set-in-the-env-is-on-and-its-negation-off
+  (assert (json-on? (json-stop-with (env-with "SITE_JSON" "1") (vec "-h"))))
+  (assert (not (json-on? (json-stop-with (env-with "SITE_JSON" "1")
+                                         (vec "--no-json" "-h"))))))

@@ -5,8 +5,8 @@
 (use scan/hits stop)
 (use spec/shapes command-spec option-spec)
 
-(export ->scan occurrence occurrence-value occurrences-named
-        record! scan step)
+(export ->scan note! occurrence occurrence-value
+        occurrences-named record! scan step)
 
 (defstruct scan
   :path (vec string)
@@ -33,11 +33,17 @@
     (result step cli-error)))
 
 (defn record! (scan option written value next)
+  (note! scan option written value)
+  (ok (step/advance next)))
+
+(type note!
+  (fn ((mut scan) option-spec string occurrence-value) unit))
+
+(defn note! (scan option written value)
   (push! (:occurrences scan)
          (->occurrence :long (clone (:long option))
                        :written written
-                       :value value))
-  (ok (step/advance next)))
+                       :value value)))
 
 (type occurrences-named
   (fn ((ref (vec occurrence)) (ref str))
