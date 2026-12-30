@@ -78,7 +78,7 @@
 
 (defn replaced-subcommand (spec index changed)
   (let (updated spec)
-    (set-at! (:subcommands updated) index changed)
+    (set! (at (:subcommands updated) index) changed)
     updated))
 
 (defn rest-of (path)
